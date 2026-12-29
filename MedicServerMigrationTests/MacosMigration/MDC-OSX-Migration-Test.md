@@ -1,0 +1,558 @@
+# MeDiC macOS Platform Migration – Test Record
+
+Reference: [MDC-OSX-Migration-Guide.md](MDC-OSX-Migration-Guide.md)
+
+Screenshots for each test go into `screenshots\<TestId>\` (the folder name equals the test ID). Name files `01-before.png`, `02-db.png`, `03-log.png`, `04-after.png`, etc.
+
+Status values: `Not run` · `Pass` · `Fail` · `Blocked` · `N/A`
+
+## Test environment (fill in)
+
+| Item | Value |
+|---|---|
+| Server build / commit | |
+| Medic build (info-gathering) | |
+| Medic build (net6 / net10, x64 / arm64) | |
+| Test server | |
+| CDN versions per platform | |
+| Test Macs (model, arch, macOS) | |
+| Date / tester | |
+
+## Redirecting the Macs to the test server
+
+Only these two scripts (in this folder) are used; do not edit `/etc/hosts` by hand. To add another redirect, add a `live_name,test_name` line to `REDIRECTS` at the top of `test_start.sh`; `test_end.sh` removes all of them.
+
+| Script | When | What it does |
+|---|---|---|
+| `test_start.sh` | Start of the test session, on every test Mac | Adds every `live_name,test_name` pair of the `REDIRECTS` list in the script (default: `home.postdicom.com` → IP of `nltest.postdicom.com`) to `/etc/hosts` (tagged `# PDTEST-MIGRATION`), flushes DNS, and mounts the SMB share(s) of `10.10.10.29` under `/Volumes/PDTEST-<share>` |
+| `test_end.sh` | End of the test session | Removes all tagged lines, flushes DNS (the SMB share stays mounted) |
+
+```
+sudo ./test_start.sh              # resolves nltest.postdicom.com automatically
+sudo ./test_start.sh <TEST_IP>    # or give the IP explicitly
+sudo ./test_end.sh
+```
+
+Run `chmod +x test_*.sh` once after copying. After each script, restart the medic so it reconnects: `sudo launchctl kickstart -k system/postdicom.medic`. Check with `ping -c1 home.postdicom.com` (for each redirected name; test IP while on, live IP after off).
+
+Requirement: the test server must answer for the host name `home.postdicom.com` (the medic still sends that name) with a valid certificate for it (`*.postdicom.com` wildcard or a trusted test CA).
+
+| Item | Value |
+|---|---|
+| Test server IP | |
+| Certificate (wildcard / test CA) | |
+| Redirect verified (ping / medic log) | |
+
+---
+## Summary
+
+| Id | Scenario | Status |
+|---|---|---|
+| A01 | Medic reports OS / architecture | Not run |
+| A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Not run |
+| A03 | OS information refresh after restart | Not run |
+| B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Not run |
+| B02 | Auto net upgrade, Apple Silicon (arm64-net6 → arm64-net10) | Not run |
+| B03 | Auto net upgrade blocked: macOS < 14 | Not run |
+| B04 | Auto net upgrade blocked: OS unknown / unparsable | Not run |
+| C01 | Arch migration via list, net6 (x64-net6 → arm64-net6) | Not run |
+| C02 | Arch migration via list, net10 (x64-net10 → arm64-net10) | Not run |
+| C03 | List migration rejected: Intel medic added by mistake | Not run |
+| C04 | List migration rejected: architecture unknown | Not run |
+| C05 | List removal after success | Not run |
+| D01 | Arch + net together: list move, then auto upgrade on next request | Not run |
+| D02 | Arch + net together: macOS < 14 stays on arm64-net6 | Not run |
+| E01 | Settings change during a pending update | Not run |
+| E02 | Settings change during a pending platform migration | Not run |
+| E03 | Deferred settings applied after update | Not run |
+| E04 | Settings change when no update is pending | Not run |
+| F01 | Target CDN folder missing / empty | Not run |
+| F02 | CDN timeout (60 s) | Not run |
+| F03 | Missing `MinimumOSVersion` on upgrade target | Not run |
+| F04 | Missing `ProcessorArchitecture` on a platform | Not run |
+| F05 | GUID format mismatch in DB | Not run |
+| F06 | Platform not found (response code 0) | Not run |
+| G01 | Medic data kept after cross-arch update (DICOM, config, logs) | Not run |
+| G02 | Service restarts after cross-arch replacement (permissions, signing, quarantine) | Not run |
+| G03 | Update interrupted (medic stopped / network lost mid-download) | Not run |
+| G04 | Medic offline during migration, comes back later | Not run |
+| G05 | Version bump on a platform after migration | Not run |
+| G06 | Admin panel shows correct platform / OS after a move | Not run |
+| G07 | Admin panel save does not reset the new platform fields | Not run |
+| G08 | Multiple medics in the list at once | Not run |
+| G09 | Medic in list AND eligible for auto upgrade (list wins, one move per request) | Not run |
+| G10 | New installation lands on the correct platform | Not run |
+| G11 | No way back: net10 medic is never downgraded | Not run |
+| G12 | Non-macOS medics (Windows / Ubuntu) unaffected | Not run |
+| G13 | Pre-change medic (old build, no OS info) is unaffected | Not run |
+| G14 | Concurrent GetConfig / Ping does not double-move | Not run |
+| H01 | Migrator: Migrator happy path: LaunchAgent install → system LaunchDaemon | Not run |
+| H02 | Migrator: Migrator on an already migrated Mac | Not run |
+| H03 | Migrator: Migrator when MeDiC is not installed | Not run |
+| H04 | Migrator: Cancel paths ("Later", admin password cancel) | Not run |
+| H05 | Migrator: Rollback on failure | Not run |
+| H06 | Migrator: Data untouched | Not run |
+| H07 | Migrator: Multi-user / logout / reboot | Not run |
+| H08 | Migrator: Concurrent runs (lock) | Not run |
+| H09 | Migrator: Pkg re-install over an agent install | Not run |
+| H10 | Migrator: Migrator app on a clean Mac (Gatekeeper) | Not run |
+| H11 | Migrator: Migrator then medic update / platform migration | Not run |
+
+---
+
+## Common checks for every scenario (DICOM)
+
+Run these in **every** scenario below, both **before** the change (baseline) and **after** the medic finishes updating / moving. Record the result in each scenario's `DICOM` line and put the screenshots in that scenario's folder (`dicom-*.png`).
+
+1. **Receive (C-STORE into the medic):** send a study from a modality or test tool (e.g. `storescu`) to the medic PACS port. Expected: study stored, visible in the medic and uploaded/forwarded as before.
+2. **Send (C-STORE from the medic):** send a study from the medic to a remote PACS / the cloud. Expected: transfer completes, remote side has all images.
+3. **Query / retrieve (optional but recommended):** C-ECHO, C-FIND and C-MOVE/C-GET against the medic.
+4. Check the medic log for DICOM errors and the PACS port listening state (`PacsPortIsListening`).
+5. For scenarios with a pending or interrupted update: also send/receive **during** the update and confirm no data is lost (queued items are delivered afterwards).
+6. For cross-architecture moves (x64 → arm64): confirm DICOM libraries/plugins load on the new binary (no missing-library errors).
+
+Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tested`.
+
+---
+## A. Information reporting
+
+### A01 – Medic reports OS / architecture
+- **Goal:** After start, `OtherInformation.OSVersion` is `major.minor` and `ProcessorArchitecture` is `ARM64` / `X64` for the real hardware.
+- **Steps:**
+- **Expected:** Log `Medic OS information will be updated`; DB values correct.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\A01\`
+- **Notes:**
+
+### A02 – Rosetta: x64 process on Apple Silicon reports ARM64
+- **Goal:** An x64 medic running on Apple Silicon reports the hardware architecture (`ARM64`).
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\A02\`
+- **Notes:**
+
+### A03 – OS information refresh after restart
+- **Goal:** After an OS update or medic restart, new values replace old ones; unchanged values are not rewritten.
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\A03\`
+- **Notes:**
+
+## B. Automatic net upgrade (net6 → net10, same architecture)
+
+### B01 – Intel, macOS ≥ 14 (x64-net6 → x64-net10)
+- **Steps:**
+- **Expected:** Log `Medic platform upgraded`; `Status = Updating`, update delivered, new version reported.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\B01\`
+- **Notes:**
+
+### B02 – Apple Silicon (arm64-net6 → arm64-net10)
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\B02\`
+- **Notes:**
+
+### B03 – Blocked: macOS < 14
+- **Steps:**
+- **Expected:** Medic stays on net6, no log entry.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\B03\`
+- **Notes:**
+
+### B04 – Blocked: OS unknown / unparsable
+- **Steps:** Empty `OSVersion`, and a value like `Darwin 23.1.0`.
+- **Expected:** Medic stays, silently.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\B04\`
+- **Notes:**
+
+## C. Architecture migration via `MigrateMedicList`
+
+### C01 – net6 (x64-net6 → arm64-net6)
+- **Steps:**
+- **Expected:** Log `Medic platform migrated`; update delivered; UUID removed from list.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\C01\`
+- **Notes:**
+
+### C02 – net10 (x64-net10 → arm64-net10)
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\C02\`
+- **Notes:**
+
+### C03 – Rejected: Intel medic added by mistake
+- **Steps:**
+- **Expected:** Log `Medic platform migration skipped` (architecture mismatch); medic stays; no auto upgrade while listed.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\C03\`
+- **Notes:**
+
+### C04 – Rejected: architecture unknown
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\C04\`
+- **Notes:**
+
+### C05 – List removal after success
+- **Steps:**
+- **Expected:** UUID removed only after the medic save succeeded; no `could not be removed` log.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\C05\`
+- **Notes:**
+
+## D. Architecture and net change together
+
+### D01 – List move, then auto upgrade on the next request
+- **Steps:** Apple Silicon medic on x64-net6, macOS ≥ 14, in the list.
+- **Expected:** First request → arm64-net6; next request → arm64-net10. Never both in one request.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\D01\`
+- **Notes:**
+
+### D02 – macOS < 14 stays on arm64-net6
+- **Steps:**
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\D02\`
+- **Notes:**
+
+## E. Settings during update / migration
+
+### E01 – Settings change during a pending update
+- **Steps:** Version mismatch or `Status = Updating`; change a setting in the admin panel.
+- **Expected:** Log `UpdateSettings is not forwarded because medic update is pending`.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\E01\`
+- **Notes:**
+
+### E02 – Settings change during a pending platform migration
+- **Steps:** Medic is in the list (migration possible, not yet executed); change a setting.
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\E02\`
+- **Notes:**
+
+### E03 – Deferred settings applied after update
+- **Steps:**
+- **Expected:** After the update, the medic has the settings made during the update.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\E03\`
+- **Notes:**
+
+### E04 – Settings change when nothing is pending
+- **Steps:**
+- **Expected:** Forwarded immediately, as before.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\E04\`
+- **Notes:**
+
+## F. Failure / configuration cases
+
+### F01 – Target CDN folder missing / empty
+- **Expected:** Log `target file list is empty`; medic stays; retry on next connect.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F01\`
+- **Notes:**
+
+### F02 – CDN timeout (60 s)
+- **Expected:**
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F02\`
+- **Notes:**
+
+### F03 – Missing `MinimumOSVersion` on upgrade target
+- **Expected:** Auto upgrade disabled, error logged.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F03\`
+- **Notes:**
+
+### F04 – Missing `ProcessorArchitecture` on a platform
+- **Expected:** Moves to/from it rejected, error logged.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F04\`
+- **Notes:**
+
+### F05 – GUID format mismatch in DB
+- **Expected:** Platform not found or list never matches.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F05\`
+- **Notes:**
+
+### F06 – Platform not found (response code 0)
+- **Expected:** `Medic platform not found` error logged; no update.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\F06\`
+- **Notes:**
+
+## G. Additional scenarios
+
+### G01 – Medic data kept after cross-arch update
+- **Check:** `DICOM` data, `Configurations.xml`, `Log`, database/settings remain.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G01\`
+- **Notes:**
+
+### G02 – Service restarts after cross-arch replacement
+- **Check:** Permissions, signing, Gatekeeper/quarantine, launchd service up, PACS port listening.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G02\`
+- **Notes:**
+
+### G03 – Update interrupted
+- **Steps:** Stop the medic or cut the network mid-download.
+- **Expected:** Medic recovers and retries on next connect; no corrupted install.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G03\`
+- **Notes:**
+
+### G04 – Medic offline during migration
+- **Steps:** Add to list while the medic is off; start it later.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G04\`
+- **Notes:**
+
+### G05 – Version bump after migration
+- **Steps:** Raise `Version` on the new platform.
+- **Expected:** Normal update on the same platform.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G05\`
+- **Notes:**
+
+### G06 – Admin panel shows correct platform / OS
+- **Check:** `OperatingSystem` equals the target platform `Name` after a move.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G06\`
+- **Notes:**
+
+### G07 – Admin panel save keeps the new platform fields
+- **Steps:** Edit and save a platform in the admin panel; re-check `Upgrade/MigratePlatformUuid`, `MigrateMedicList`, `MinimumOSVersion`, `ProcessorArchitecture`.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G07\`
+- **Notes:**
+
+### G08 – Multiple medics in the list
+- **Expected:** All move; each removed after its own success; no lost list edits.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G08\`
+- **Notes:**
+
+### G09 – Listed medic also eligible for auto upgrade
+- **Expected:** List migration only in that request; auto upgrade next request.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G09\`
+- **Notes:**
+
+### G10 – New installation
+- **Steps:** Fresh install from the x64 and arm64 installers, on macOS < 14 and ≥ 14.
+- **Expected:** Registers on the matching net6 platform; upgrades to net10 when eligible.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G10\`
+- **Notes:**
+
+### G11 – No way back
+- **Expected:** net10 medic is never moved back to net6 / x64 automatically.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G11\`
+- **Notes:**
+
+### G12 – Non-macOS medics unaffected
+- **Check:** Windows and Ubuntu medics keep their platform and updates.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G12\`
+- **Notes:**
+
+### G13 – Pre-change medic (old build, no OS info)
+- **Expected:** Behaviour unchanged; no move until it reports OS info.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G13\`
+- **Notes:**
+
+### G14 – Concurrent GetConfig / Ping
+- **Expected:** Only one platform move; no duplicate update or inconsistent state.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\G14\`
+- **Notes:**
+
+## H. Service migrator (LaunchAgent → LaunchDaemon, `PostDICOM Service Upgrade.app`)
+
+### H01 – Migrator happy path: LaunchAgent install → system LaunchDaemon
+- **Steps:** Install with an old (LaunchAgent) pkg, run `PostDICOM Service Upgrade.app`, press Update, enter admin password.
+- **Expected:** Success dialog; `/Library/LaunchAgents/postdicom.medic.plist` gone; `/Library/LaunchDaemons/postdicom.medic.plist` present (root:wheel 644); one MedicServer process; log `SUCCESS` in `/var/log/postdicom-migration.log`; backup folder `migration-backup-<timestamp>` created.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H01\`
+- **Notes:**
+
+### H02 – Migrator on an already migrated Mac
+- **Steps:** Run the app again.
+- **Expected:** Dialog "already runs as a system service"; nothing changed.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H02\`
+- **Notes:**
+
+### H03 – Migrator when MeDiC is not installed
+- **Steps:** Run on a Mac without `/Applications/PostDICOM/MedicServer/MedicServer`.
+- **Expected:** Dialog "not installed"; nothing changed.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H03\`
+- **Notes:**
+
+### H04 – Cancel paths ("Later", admin password cancel)
+- **Steps:** Press Later; separately cancel the password prompt.
+- **Expected:** Nothing changed; service keeps running as before.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H04\`
+- **Notes:**
+
+### H05 – Rollback on failure
+- **Steps:** Force a failure (e.g. break the embedded plist / make the new service crash within 10 s).
+- **Expected:** Log `ROLLBACK`; old agent and wrapper restored; service running again; failure dialog shows the log path. Exit code 1 (3 only if the old service cannot restart).
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H05\`
+- **Notes:**
+
+### H06 – Data untouched
+- **Steps:** Compare `Configurations.xml`, databases, `DICOM`, `Log` before and after.
+- **Expected:** No changes under `/Applications/PostDICOM` data.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H06\`
+- **Notes:**
+
+### H07 – Multi-user / logout / reboot
+- **Steps:** Log out, switch user, reboot.
+- **Expected:** Service runs without any user logged in and for all users; starts at boot.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H07\`
+- **Notes:**
+
+### H08 – Concurrent runs (lock)
+- **Steps:** Start the migrator twice at the same time.
+- **Expected:** Second run reports "Another migration is already running".
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H08\`
+- **Notes:**
+
+### H09 – Pkg re-install over an agent install
+- **Steps:** Run the new pkg on top of an old LaunchAgent install.
+- **Expected:** Postinstall migrates automatically (agent removed from all user sessions, daemon installed). Note: normal installs are blocked when already installed; record the exact behaviour here.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H09\`
+- **Notes:**
+
+### H10 – Migrator app on a clean Mac (Gatekeeper)
+- **Steps:** Download the zip, unzip, double-click on a Mac without developer tools; also on macOS 10.15 if available.
+- **Expected:** Opens without a warning (signed + notarized + stapled).
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H10\`
+- **Notes:**
+
+### H11 – Migrator then medic update / platform migration
+- **Steps:** After H01, trigger a medic update and an arch/net migration.
+- **Expected:** Update replaces files and the daemon restarts normally; DICOM send/receive works.
+- **Result:**
+- **DICOM (send / receive, before → after):** Not tested
+- **Status:** Not run
+- **Screenshots:** `screenshots\H11\`
+- **Notes:**
