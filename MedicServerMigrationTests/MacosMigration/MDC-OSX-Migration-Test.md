@@ -37,13 +37,13 @@ sudo ./test_end.sh
 
 ```
 cd /path/to/MacosMigration
-chmod +x test_start.sh test_end.sh
-xattr -d com.apple.quarantine test_start.sh test_end.sh 2>/dev/null
+chmod +x *.sh
+xattr -d com.apple.quarantine *.sh 2>/dev/null
 ```
 
-- The scripts write `/etc/hosts`, so always run them with `sudo`.
+- The scripts (`test_start.sh`, `test_end.sh`, `service_type.sh`, `uninstall.sh`, `replace_after_update.sh`) need `sudo` where noted; `test_start.sh` / `test_end.sh` write `/etc/hosts`, so always run them with `sudo`. The other three call `sudo` internally.
 - `chmod` is not needed if you run `sudo bash test_start.sh` instead.
-- If the repo was committed from Windows, the executable bit may be lost; make it permanent with `git update-index --chmod=+x test_start.sh test_end.sh`.
+- If the repo was committed from Windows, the executable bit may be lost; make it permanent with `git update-index --chmod=+x *.sh`.
 - If you get a Gatekeeper / "Operation not permitted" warning, the `xattr -d` line above fixes it.
 - If you get `bad interpreter: ^M`, the line endings became CRLF; fix with `sed -i '' 's/\r$//' *.sh`.
 
@@ -51,7 +51,7 @@ After each script, restart the medic so it reconnects: `sudo launchctl kickstart
 
 ### Helper scripts (same folder)
 
-Run once after copying: `chmod +x service_type.sh uninstall.sh replace_after_update.sh`. They call `sudo` internally.
+They call `sudo` internally (first-time setup above already covers `chmod`).
 
 | Script | When | What it does |
 |---|---|---|
