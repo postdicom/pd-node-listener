@@ -18,19 +18,29 @@ Status values: `Not run` · `Pass` · `Fail` · `Blocked` · `N/A`
 | Test Macs (model, arch, macOS) | |
 | Date / tester | |
 
-## Redirecting the Macs to the test server
+## Test server build and helper scripts
 
-Only these two scripts (in this folder) are used; do not edit `/etc/hosts` by hand. To add another redirect, add a `live_name,test_name` line to `REDIRECTS` at the top of `test_start.sh`; `test_end.sh` removes all of them.
+### nltest builds (no hosts file, no redirect)
 
-| Script | When | What it does |
+The medic (`MedicServer`) and `SetupConnector` used in these tests are published with the **`nltest_*` publish profiles**. Only these profiles build with the `NLTEST` define (set by `PdServers\Directory.Build.targets` when the publish profile name contains `nltest_`); in that build `CommonFunctions.GetAllRouterAddressListFromAzureFunctions` skips `entrance.postdicom.com` and returns only `https://nltest.postdicom.com/wssRouterService/`. Everything else (main service, medic socket) comes from the nltest router's response. Normal profiles are unchanged and still use the live addresses.
+
+| Project | Profile | Publish folder |
 |---|---|---|
-| `test_start.sh` | Start of the test session, on every test Mac | Adds every `live_name,test_name` pair of the `REDIRECTS` list in the script (default: `home.postdicom.com` → IP of `nltest.postdicom.com`) to `/etc/hosts` (tagged `# PDTEST-MIGRATION`), flushes DNS, and mounts the SMB share(s) of `10.10.10.29` under `/Volumes/PDTEST-<share>` |
-| `test_end.sh` | End of the test session | Removes all tagged lines, flushes DNS (the SMB share stays mounted) |
+| MedicServer | `nltest_osx-x64` | `C:\PostdicomPublishes\MedicServer\nltest_osx-x64` |
+| MedicServer | `nltest_osx-arm64` | `C:\PostdicomPublishes\MedicServer\nltest_osx-arm64` |
+| MedicServer | `nltest_osx-x64-net6` | `C:\PostdicomPublishes\MedicServer\nltest_osx-x64-net6` |
+| MedicServer | `nltest_osx-arm64-net6` | `C:\PostdicomPublishes\MedicServer\nltest_osx-arm64-net6` |
+| SetupConnector | `nltest_osx-x64` | `C:\PostdicomPublishes\SetupConnector\nltest_osx-x64` |
+| SetupConnector | `nltest_osx-arm64` | `C:\PostdicomPublishes\SetupConnector\nltest_osx-arm64` |
+
+Build the pkg from these folders (instead of `osx-x64`, `osx-arm64`, ...) for the test Macs. Never ship an `nltest_*` build to customers. The CDN address is not changed.
+
+### SMB share
+
+`smb_mount.sh` mounts the share(s) of `10.10.10.29` under `/Volumes/PDTEST-<share>` (all non-hidden shares, or one with `sudo SMB_SHARE=<name> ./smb_mount.sh`). The credentials are in the script.
 
 ```
-sudo ./test_start.sh              # resolves nltest.postdicom.com automatically
-sudo ./test_start.sh <TEST_IP>    # or give the IP explicitly
-sudo ./test_end.sh
+sudo ./smb_mount.sh
 ```
 
 **First-time setup (after downloading / copying the scripts to the Mac):**
@@ -41,31 +51,28 @@ chmod +x *.sh
 xattr -d com.apple.quarantine *.sh 2>/dev/null
 ```
 
-- The scripts (`test_start.sh`, `test_end.sh`, `service_type.sh`, `uninstall.sh`, `replace_after_update.sh`) need `sudo` where noted; `test_start.sh` / `test_end.sh` write `/etc/hosts`, so always run them with `sudo`. The other three call `sudo` internally.
-- `chmod` is not needed if you run `sudo bash test_start.sh` instead.
+- `smb_mount.sh` needs `sudo`; `service_type.sh`, `uninstall.sh` and `replace_after_update.sh` call `sudo` internally.
+- `chmod` is not needed if you run `sudo bash smb_mount.sh` instead.
 - If the repo was committed from Windows, the executable bit may be lost; make it permanent with `git update-index --chmod=+x *.sh`.
 - If you get a Gatekeeper / "Operation not permitted" warning, the `xattr -d` line above fixes it.
 - If you get `bad interpreter: ^M`, the line endings became CRLF; fix with `sed -i '' 's/\r$//' *.sh`.
 
-After each script, restart the medic so it reconnects: `sudo launchctl kickstart -k system/postdicom.medic`. Check with `ping -c1 home.postdicom.com` (for each redirected name; test IP while on, live IP after off).
-
 ### Helper scripts (same folder)
-
-They call `sudo` internally (first-time setup above already covers `chmod`).
 
 | Script | When | What it does |
 |---|---|---|
+| `smb_mount.sh` | Start of the test session, on every test Mac | Mounts the test SMB share(s) (see above) |
 | `service_type.sh` | Before/after a scenario (especially group H) | Prints whether the medic runs as a LaunchDaemon, a LaunchAgent, or both (`/Library/LaunchDaemons|LaunchAgents/postdicom.medic.plist`) |
 | `uninstall.sh` | Resetting a Mac to a clean state between scenarios | Boots out and removes the LaunchDaemon and/or LaunchAgent plist, then deletes `/Applications/PostDICOM` |
 | `replace_after_update.sh` | After an update/migration, to swap the previous version back (rollback) | Stops the service, swaps `MedicServer` with the version folder in `Medic.old`, keeps user data (database, `Configurations.xml`, `Log`, `DICOM`, launcher), fixes permissions, restarts the service and prints its state, stderr tail and any new crash report |
 
-Requirement: the test server must answer for the host name `home.postdicom.com` (the medic still sends that name) with a valid certificate for it (`*.postdicom.com` wildcard or a trusted test CA).
+Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom.com` wildcard, verified) and its `/wssRouterService/` must be running.
 
 | Item | Value |
 |---|---|
 | Test server IP | |
 | Certificate (wildcard / test CA) | |
-| Redirect verified (ping / medic log) | |
+| Router reachable (medic log) | |
 
 ---
 ## Summary
