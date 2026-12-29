@@ -33,7 +33,31 @@ sudo ./test_start.sh <TEST_IP>    # or give the IP explicitly
 sudo ./test_end.sh
 ```
 
-Run `chmod +x test_*.sh` once after copying. After each script, restart the medic so it reconnects: `sudo launchctl kickstart -k system/postdicom.medic`. Check with `ping -c1 home.postdicom.com` (for each redirected name; test IP while on, live IP after off).
+**First-time setup (after downloading / copying the scripts to the Mac):**
+
+```
+cd /path/to/MacosMigration
+chmod +x test_start.sh test_end.sh
+xattr -d com.apple.quarantine test_start.sh test_end.sh 2>/dev/null
+```
+
+- The scripts write `/etc/hosts`, so always run them with `sudo`.
+- `chmod` is not needed if you run `sudo bash test_start.sh` instead.
+- If the repo was committed from Windows, the executable bit may be lost; make it permanent with `git update-index --chmod=+x test_start.sh test_end.sh`.
+- If you get a Gatekeeper / "Operation not permitted" warning, the `xattr -d` line above fixes it.
+- If you get `bad interpreter: ^M`, the line endings became CRLF; fix with `sed -i '' 's/\r$//' *.sh`.
+
+After each script, restart the medic so it reconnects: `sudo launchctl kickstart -k system/postdicom.medic`. Check with `ping -c1 home.postdicom.com` (for each redirected name; test IP while on, live IP after off).
+
+### Helper scripts (same folder)
+
+Run once after copying: `chmod +x service_type.sh uninstall.sh replace_after_update.sh`. They call `sudo` internally.
+
+| Script | When | What it does |
+|---|---|---|
+| `service_type.sh` | Before/after a scenario (especially group H) | Prints whether the medic runs as a LaunchDaemon, a LaunchAgent, or both (`/Library/LaunchDaemons|LaunchAgents/postdicom.medic.plist`) |
+| `uninstall.sh` | Resetting a Mac to a clean state between scenarios | Boots out and removes the LaunchDaemon and/or LaunchAgent plist, then deletes `/Applications/PostDICOM` |
+| `replace_after_update.sh` | After an update/migration, to swap the previous version back (rollback) | Stops the service, swaps `MedicServer` with the version folder in `Medic.old`, keeps user data (database, `Configurations.xml`, `Log`, `DICOM`, launcher), fixes permissions, restarts the service and prints its state, stderr tail and any new crash report |
 
 Requirement: the test server must answer for the host name `home.postdicom.com` (the medic still sends that name) with a valid certificate for it (`*.postdicom.com` wildcard or a trusted test CA).
 
