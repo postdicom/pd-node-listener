@@ -40,6 +40,12 @@ for f in "${KEEP[@]}"; do
   fi
 done
 
+# Medic.old içine sadece dll/dosyalar atıldıysa (apphost "MedicServer" yoksa) mevcut apphost kopyalanır
+if [ ! -e MedicServer/MedicServer ] && [ -e MedicServer.swap/MedicServer ]; then
+  echo "Apphost yok, mevcut MedicServer apphost kopyalanıyor"
+  sudo cp -p MedicServer.swap/MedicServer MedicServer/MedicServer
+fi
+
 # 4) Önceki MedicServer, aynı sürüm adıyla Medic.old'a gider
 sudo mv MedicServer.swap "Medic.old/$VER"
 

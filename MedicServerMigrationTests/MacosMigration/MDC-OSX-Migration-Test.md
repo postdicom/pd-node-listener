@@ -122,7 +122,7 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 
 | Id | Scenario | Status |
 |---|---|---|
-| A01 | Medic reports OS / architecture | Not run |
+| A01 | Medic reports OS / architecture | Failed |
 | A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Passed |
 | A03 | OS information refresh after restart | Not run |
 | B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Not run |
@@ -193,13 +193,13 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 
 ### A01 – Medic reports OS / architecture
 - **Goal:** After start, `OtherInformation.OSVersion` is `major.minor` and `ProcessorArchitecture` is `ARM64` / `X64` for the real hardware.
-- **Steps:**
-- **Expected:** Log `Medic OS information will be updated`; DB values correct.
-- **Result:**
+- **Steps:** Started the medic on three machines (arm64 native VM, arm64 VM running the x64 pkg via Rosetta, physical x64 Mac 11.7.11) and read the DB record of each.
+- **Expected:** Log `Medic OS information will be updated`; DB values correct (`ARM64` / `X64`).
+- **Result:** arm64 native: `ARM64`, `27.2` OK. Rosetta: `ARM64`, `27.2` OK. x64 native (Big Sur): `ProcessorArchitecture` is **empty**, `OSVersion` `11.7` OK. Expected `X64`.
 - **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\A01\`
-- **Notes:**
+- **Status:** Failed (x64 native: ProcessorArchitecture empty)
+- **Screenshots:** `screenshots\A01\` (`db_arm64.txt`, `db_rosetta.txt`, `db_x64.txt`)
+- **Notes:** x64 native record may predate the info update (the TLS/UntrustedRoot error blocked the connection earlier) or the DB platforms/`X64` value is missing. Re-check after the connection works; look for `Medic OS information will be updated` in MedicServer.log.
 
 ### A02 – Rosetta: x64 process on Apple Silicon reports ARM64
 - **Goal:** An x64 medic running on Apple Silicon reports the hardware architecture (`ARM64`).

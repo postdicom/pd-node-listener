@@ -1,0 +1,2 @@
+"ProcessorArchitecture" : "ARM64",
+		"OSVersion" : "27.2"
