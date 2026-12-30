@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local DICOM check for the medic (macOS 10.15+, arm64 and x64).
 # 1) C-ECHO  2) C-STORE of DicomTest/Test.dcm  3) C-FIND (study list)
-# Results are written to ./Dicom.Test (next to this script).
+# Results are written to ./DicomTest (next to this script).
 #
 # Usage: ./dicom_test.sh [host] [port] [called_aet]
 # Defaults: 127.0.0.1  1024  PD-CLOUD   (PACS settings of the node in the medic UI)
@@ -14,7 +14,7 @@ CALLING_AET="${CALLING_AET:-PDMDCTEST}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 IN_DIR="$SCRIPT_DIR/DicomTest"
-OUT_DIR="$SCRIPT_DIR/Dicom.Test"
+OUT_DIR="$IN_DIR"
 VENV="$HOME/.pdmedic-dicomtest-venv"
 
 fail() { echo "ERROR: $1" >&2; exit 1; }
