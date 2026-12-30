@@ -20,9 +20,7 @@ VENV="$HOME/.pdmedic-dicomtest-venv"
 fail() { echo "ERROR: $1" >&2; exit 1; }
 
 if [ -z "$DICOM_FILE" ]; then
-  for n in Test.dcm test.dcm Test.dicom test.dicom; do
-    if [ -f "$IN_DIR/$n" ]; then DICOM_FILE="$IN_DIR/$n"; break; fi
-  done
+  DICOM_FILE="$(find "$IN_DIR" -maxdepth 1 -type f \( -iname 'test.dcm' -o -iname 'test.dicom' \) 2>/dev/null | head -n 1)"
 fi
 [ -f "$DICOM_FILE" ] || fail "DICOM file not found in $IN_DIR (expected Test.dcm / Test.dicom)"
 mkdir -p "$OUT_DIR" || fail "Cannot create $OUT_DIR"
