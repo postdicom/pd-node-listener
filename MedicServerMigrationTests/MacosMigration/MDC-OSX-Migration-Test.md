@@ -123,7 +123,7 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 | Id | Scenario | Status |
 |---|---|---|
 | A01 | Medic reports OS / architecture | Not run |
-| A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Not run |
+| A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Passed |
 | A03 | OS information refresh after restart | Not run |
 | B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Not run |
 | B02 | Auto net upgrade, Apple Silicon (arm64-net6 → arm64-net10) | Not run |
@@ -203,13 +203,13 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 
 ### A02 – Rosetta: x64 process on Apple Silicon reports ARM64
 - **Goal:** An x64 medic running on Apple Silicon reports the hardware architecture (`ARM64`).
-- **Steps:**
-- **Expected:**
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\A02\`
-- **Notes:**
+- **Steps:** Installed the x64 (x64-net6) pkg on an Apple Silicon Mac with Rosetta; added the new platforms to the DB (no migration configuration); started the medic.
+- **Expected:** Medic runs under Rosetta; DB `ProcessorArchitecture = ARM64` (hardware), not `X64`.
+- **Result:** Medic runs. DB record shows `ProcessorArchitecture: ARM64`, `OSVersion: 27.2`. 
+- **DICOM (send / receive, before → after):** Receive OK (C-ECHO, C-STORE) · C-FIND OK, 1 study listed (after enabling C Find on the auto-added `PDMDCTEST` node; before that C-FIND returned 0, see "Common checks" item 3) · Send not tested
+- **Status:** Passed (info reporting); DICOM receive/query OK
+- **Screenshots:** `screenshots\A02\` (`db.txt` = DB record: `ProcessorArchitecture: ARM64`, `OSVersion: 27.2`; `Ekran görüntüsü 2026-12-30 170001.png` = medic log of the C-ECHO / C-STORE / C-FIND requests, `result_20261230_165619.txt` = `dicom_test.sh` output: PASS)
+- **Notes:** `dicom_test.sh` ran against `127.0.0.1:1024`, called AET `PD-CLOUD`, file `DicomTest/test.dcm`. The first C-FIND (15:56:20) found 0 results because C Find was not enabled on the node, the second (15:56:30) found 1 result.
 
 ### A03 – OS information refresh after restart
 - **Goal:** After an OS update or medic restart, new values replace old ones; unchanged values are not rewritten.
