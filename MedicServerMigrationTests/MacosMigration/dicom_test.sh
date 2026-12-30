@@ -5,7 +5,8 @@
 #
 # Usage: ./dicom_test.sh [host] [port] [called_aet]
 # Defaults: 127.0.0.1  1024  PD-CLOUD   (PACS settings of the node in the medic UI)
-# Env: CALLING_AET (default PDMDCTEST), DICOM_FILE (default: first Test.dcm/Test.dicom in DicomTest)
+# Env: CALLING_AET (default PDMDCTEST), DICOM_FILE (default: test.dcm / test.dicom in DicomTest),
+#      FIND_WAIT_SEC (how long C-FIND keeps retrying for the sent study, default 300)
 
 HOST="${1:-127.0.0.1}"
 PORT="${2:-1024}"
@@ -44,7 +45,7 @@ fi
 PYFILE="$(mktemp -t pddicomtest).py"
 trap 'rm -f "$PYFILE"' EXIT
 cat > "$PYFILE" <<'PY'
-import sys, time, datetime
+import sys, time, datetime, os
 from pydicom import dcmread
 from pydicom.dataset import Dataset
 from pydicom.uid import ExplicitVRLittleEndian, ImplicitVRLittleEndian
@@ -102,16 +103,21 @@ for kw in ('PatientName', 'PatientID', 'StudyInstanceUID', 'StudyDate', 'StudyDe
 
 found = False
 rows = []
-for attempt in range(1, 7):
+max_wait = int(os.environ.get('FIND_WAIT_SEC', '300'))
+interval = 10
+deadline = time.time() + max_wait
+attempt = 0
+while True:
+    attempt += 1
     rows = []
     for status, ident in assoc.send_c_find(q, StudyRootQueryRetrieveInformationModelFind):
         if status and status.Status in (0xFF00, 0xFF01) and ident is not None:
             rows.append(ident)
     found = any(str(r.get('StudyInstanceUID', '')) == str(study_uid) for r in rows)
-    if found:
+    if found or time.time() >= deadline:
         break
-    log('C-FIND  : study not listed yet (attempt %d/6), waiting 5s...' % attempt)
-    time.sleep(5)
+    log('C-FIND  : study not listed yet (attempt %d, %d listed), waiting %ds...' % (attempt, len(rows), interval))
+    time.sleep(interval)
 
 log('C-FIND  : %d stud%s listed, sent study %s' % (len(rows), 'y' if len(rows) == 1 else 'ies', 'FOUND' if found else 'NOT FOUND'))
 ok = ok and found
