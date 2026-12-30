@@ -35,6 +35,48 @@ The medic (`MedicServer`) and `SetupConnector` used in these tests are published
 
 Build the pkg from these folders (instead of `osx-x64`, `osx-arm64`, ...) for the test Macs. Never ship an `nltest_*` build to customers. The CDN address is not changed.
 
+**Which builds go where:** the script publishes 6 builds, but only some are used:
+- Server files (medic version): the 4 `MedicServer` builds (`nltest_osx-x64`, `nltest_osx-arm64`, `nltest_osx-x64-net6`, `nltest_osx-arm64-net6`) are uploaded.
+- macOS installer: only 4 builds are used:
+  - `C:\PostdicomPublishes\MedicServer\nltest_osx-x64-net6`
+  - `C:\PostdicomPublishes\MedicServer\nltest_osx-arm64-net6`
+  - `C:\PostdicomPublishes\SetupConnector\nltest_osx-x64`
+  - `C:\PostdicomPublishes\SetupConnector\nltest_osx-arm64`
+
+**How to produce the nltest installer:**
+1. On the build machine run `.\dotnet_nltest_build.ps1` (in this folder). It cleans and publishes all 6 `nltest_*` profiles with the dotnet CLI (a Visual Studio publish can skip the `NLTEST` define and produce a live build) and removes `Configurations.xml` from the publish folders.
+2. Copy the 4 installer builds listed above (not all 6) into the macOS installer's `x64`/`arm64` `MedicServer` and `SetupConnector` folders (keep the installer's own `Configurations.xml`).
+3. Build the macOS pkg from those folders; the test Macs install that pkg.
+4. Check on the test Mac: `grep -c IsNlTestBuild /Applications/PostDICOM/SetupConnector/SetupConnector.dll` must print `1` (`0` = live build).
+
+### CDN folder structure and platform records (test)
+
+Container `postdicom` (blob host `postdicomgeneralcdn.blob.core.windows.net`, public host `postdicom-cdn.azureedge.net`). Test files live under `CommonFiles/TEST/`, one folder per nltest build:
+
+```
+CommonFiles/TEST/
+  nltest_osx-x64/
+    Versions/<version>/
+  nltest_osx-x64-net6/
+    PostDICOM-MeDiC-x64.pkg        <- installer (x64-net6 platform)
+    Versions/<version>/            <- medic version files
+  nltest_osx-arm64/
+    Versions/<version>/
+  nltest_osx-arm64-net6/
+    PostDICOM-MeDiC-arm64.pkg      <- installer (arm64-net6 platform)
+    Versions/2.0.0/                <- example version path
+```
+
+| Platform | SetupFilePath | VersionPathPrefix |
+|---|---|---|
+| Existing macOS (old, 1.6.2, "MacOS 10.13 or Higher") | `https://postdicom-cdn.azureedge.net/CommonFiles/MedicServers/MacOS/PostDICOM_MeDiC_20210619.pkg` | `CommonFiles/MedicServers/MacOS/Versions` |
+| nltest_osx-x64-net6 (new) | `https://postdicom-cdn.azureedge.net/CommonFiles/TEST/nltest_osx-x64-net6/PostDICOM-MeDiC-x64.pkg` | `CommonFiles/TEST/nltest_osx-x64-net6/Versions` |
+| nltest_osx-arm64-net6 (new) | `https://postdicom-cdn.azureedge.net/CommonFiles/TEST/nltest_osx-arm64-net6/PostDICOM-MeDiC-arm64.pkg` | `CommonFiles/TEST/nltest_osx-arm64-net6/Versions` |
+
+- `SetupFilePath` is set only on these two new platforms; when it is set, users see a download for that platform.
+- Only the `-net6` folders hold installers; the `nltest_osx-x64` / `nltest_osx-arm64` folders exist for the (net10) medic builds uploaded as server files.
+- The new platforms have not been added to the database yet (the old MacOS record above is the only existing one).
+
 ### SMB share
 
 `smb_mount.sh` mounts the share(s) of `10.10.10.29` under `/Volumes/PDTEST-<share>` (all non-hidden shares, or one with `sudo SMB_SHARE=<name> ./smb_mount.sh`). The credentials are in the script.
