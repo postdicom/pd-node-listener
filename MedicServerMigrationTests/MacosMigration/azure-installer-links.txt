@@ -1,0 +1,3 @@
+https://postdicom-cdn.azureedge.net/CommonFiles/TEST/nltest_osx-arm64-net6/PostDICOM-MeDiC-arm64.pkg
+
+https://postdicom-cdn.azureedge.net/CommonFiles/TEST/nltest_osx-x64-net6/PostDICOM-MeDiC-x64.pkg

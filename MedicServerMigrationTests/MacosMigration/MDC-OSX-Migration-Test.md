@@ -35,8 +35,8 @@ The medic (`MedicServer`) and `SetupConnector` used in these tests are published
 
 Build the pkg from these folders (instead of `osx-x64`, `osx-arm64`, ...) for the test Macs. Never ship an `nltest_*` build to customers. The CDN address is not changed.
 
-**Which builds go where:** the script publishes 6 builds, but only some are used:
-- Server files (medic version): the 4 `MedicServer` builds (`nltest_osx-x64`, `nltest_osx-arm64`, `nltest_osx-x64-net6`, `nltest_osx-arm64-net6`) are uploaded.
+**Which builds go where:** two scripts, two purposes:
+- Server files (medic version): `.\nltest_dotnet_server_build.ps1` runs the 4 `nltest_MedicServerOsx*PublishPs*.ps1` scripts in `PdServers\MedicServer` (x64, x64-net6, arm64, arm64-net6). Each publishes with the `nltest_*` profile, packages the files (no .NET Reactor protection) and writes the update package to `C:\PostdicomPublishes\<yyyy-dd-MM>\MedicServer\nltest_<platform>` (no Azure upload; upload it yourself). The `MedicServer` apphost, `Configurations.xml` and the other local config files are NOT in the package, so the installed apphost keeps its execute bit.
 - macOS installer: only 4 builds are used:
   - `C:\PostdicomPublishes\MedicServer\nltest_osx-x64-net6`
   - `C:\PostdicomPublishes\MedicServer\nltest_osx-arm64-net6`
@@ -44,8 +44,8 @@ Build the pkg from these folders (instead of `osx-x64`, `osx-arm64`, ...) for th
   - `C:\PostdicomPublishes\SetupConnector\nltest_osx-arm64`
 
 **How to produce the nltest installer:**
-1. On the build machine run `.\dotnet_nltest_build.ps1` (in this folder). It cleans and publishes all 6 `nltest_*` profiles with the dotnet CLI (a Visual Studio publish can skip the `NLTEST` define and produce a live build) and removes `Configurations.xml` from the publish folders.
-2. Copy the 4 installer builds listed above (not all 6) into the macOS installer's `x64`/`arm64` `MedicServer` and `SetupConnector` folders (keep the installer's own `Configurations.xml`).
+1. On the build machine run `.\nltest_dotnet_build_installer.ps1` (in this folder). It cleans and publishes only the 4 installer builds with the dotnet CLI (a Visual Studio publish can skip the `NLTEST` define and produce a live build) and removes `Configurations.xml` from the publish folders.
+2. Copy the 4 installer builds listed above into the macOS installer's `x64`/`arm64` `MedicServer` and `SetupConnector` folders (keep the installer's own `Configurations.xml`).
 3. Build the macOS pkg from those folders; the test Macs install that pkg.
 4. Check on the test Mac: `grep -c IsNlTestBuild /Applications/PostDICOM/SetupConnector/SetupConnector.dll` must print `1` (`0` = live build).
 
