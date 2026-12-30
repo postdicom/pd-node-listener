@@ -107,7 +107,7 @@ xattr -d com.apple.quarantine *.sh 2>/dev/null
 | `service_type.sh` | Before/after a scenario (especially group H) | Prints whether the medic runs as a LaunchDaemon, a LaunchAgent, or both (`/Library/LaunchDaemons|LaunchAgents/postdicom.medic.plist`) |
 | `uninstall.sh` | Resetting a Mac to a clean state between scenarios | Boots out and removes the LaunchDaemon and/or LaunchAgent plist, then deletes `/Applications/PostDICOM` |
 | `replace_after_update.sh` | After an update/migration, to swap the previous version back (rollback) | Stops the service, swaps `MedicServer` with the version folder in `Medic.old`, keeps user data (database, `Configurations.xml`, `Log`, `DICOM`, launcher), fixes permissions, restarts the service and prints its state, stderr tail and any new crash report |
-| `dicom_test.sh [host] [port] [called_aet]` | Common DICOM check (before/after every scenario) | Needs `DicomTest/Test.dcm` next to it. Uses pynetdicom in its own venv (python3 3.7+, internet once). Defaults `127.0.0.1 1024 PD-CLOUD`. C-ECHO, C-STORE of the file, C-FIND study list; writes `DicomTest/result_<time>.txt`, exit code 0 = PASS |
+| `dicom_test.sh [host] [port] [called_aet]` | Common DICOM check (before/after every scenario) | Needs `DicomTest/Test.dcm` next to it. Uses pynetdicom in its own venv (python3 3.7+, internet once). Defaults `127.0.0.1 1024 PD-CLOUD`. C-ECHO, C-STORE of the file, C-FIND study list; writes `DicomTest/result_<time>.txt`, exit code 0 = PASS. For C-FIND to list studies, C Find must be enabled on the auto-added `PDMDCTEST` node (see "Common checks", item 3) |
 
 Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom.com` wildcard, verified) and its `/wssRouterService/` must be running.
 
@@ -180,7 +180,8 @@ Run these in **every** scenario below, both **before** the change (baseline) and
 
 1. **Receive (C-STORE into the medic):** send a study from a modality or test tool (e.g. `storescu`) to the medic PACS port. Expected: study stored, visible in the medic and uploaded/forwarded as before.
 2. **Send (C-STORE from the medic):** send a study from the medic to a remote PACS / the cloud. Expected: transfer completes, remote side has all images.
-3. **Query / retrieve (optional but recommended):** C-ECHO, C-FIND and C-MOVE/C-GET against the medic.
+3. **Query / retrieve (optional but recommended):** C-ECHO, C-FIND and C-MOVE/C-GET against the medic. `dicom_test.sh` (in this folder) does C-ECHO + C-STORE + C-FIND of `DicomTest/Test.dcm` against `127.0.0.1:1024`, called AET `PD-CLOUD`.
+   - **Prerequisite (C-FIND):** the first time a calling AE Title connects (e.g. `PDMDCTEST` from `dicom_test.sh`), the medic adds it automatically as a node in the PACS settings (Nodes list, e.g. `PDMDCTEST`, `127.0.0.1`). The new node does **not** have C-FIND enabled by default, so C-FIND returns 0 studies even though C-STORE works. Open the node (Edit Node → Advanced Settings → Supported DICOM Roles) and **enable C Find** (check `C Find SCP` / `C Find SCU`; in the test setup all roles were checked), save, then run the script again. Node settings are per medic, so repeat this on each new test machine.
 4. Check the medic log for DICOM errors and the PACS port listening state (`PacsPortIsListening`).
 5. For scenarios with a pending or interrupted update: also send/receive **during** the update and confirm no data is lost (queued items are delivered afterwards).
 6. For cross-architecture moves (x64 → arm64): confirm DICOM libraries/plugins load on the new binary (no missing-library errors).
