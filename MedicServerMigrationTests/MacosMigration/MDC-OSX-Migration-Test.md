@@ -107,6 +107,7 @@ xattr -d com.apple.quarantine *.sh 2>/dev/null
 | `service_type.sh` | Before/after a scenario (especially group H) | Prints whether the medic runs as a LaunchDaemon, a LaunchAgent, or both (`/Library/LaunchDaemons|LaunchAgents/postdicom.medic.plist`) |
 | `uninstall.sh` | Resetting a Mac to a clean state between scenarios | Boots out and removes the LaunchDaemon and/or LaunchAgent plist, then deletes `/Applications/PostDICOM` |
 | `replace_after_update.sh` | After an update/migration, to swap the previous version back (rollback) | Stops the service, swaps `MedicServer` with the version folder in `Medic.old`, keeps user data (database, `Configurations.xml`, `Log`, `DICOM`, launcher), fixes permissions, restarts the service and prints its state, stderr tail and any new crash report |
+| `dicom_test.sh [host] [port] [called_aet]` | Common DICOM check (before/after every scenario) | Needs `DicomTest/Test.dcm` next to it. Uses pynetdicom in its own venv (python3 3.7+, internet once). Defaults `127.0.0.1 1024 PD-CLOUD`. C-ECHO, C-STORE of the file, C-FIND study list; writes `Dicom.Test/result_<time>.txt`, exit code 0 = PASS |
 
 Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom.com` wildcard, verified) and its `/wssRouterService/` must be running.
 
