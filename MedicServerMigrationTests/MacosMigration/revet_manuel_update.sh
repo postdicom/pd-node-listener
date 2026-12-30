@@ -3,14 +3,13 @@
 # Yedekte olmayan, güncellemeyle gelen dosyalar silinir; kullanıcı verisine dokunulmaz.
 APP=/Applications/PostDICOM
 RUN=$APP/MedicServer
-BAK=$RUN/TestMedicFiles/Temp
+BAK=$APP/TestMedicFiles/Temp
 LABEL=postdicom.medic
 DAEMON_PLIST=/Library/LaunchDaemons/$LABEL.plist
 AGENT_PLIST=/Library/LaunchAgents/$LABEL.plist
 UID_NUM=$(stat -f %u /dev/console)
 
 EXCL=(
-  --exclude=/TestMedicFiles
   --exclude=/postdicom_medic --exclude=/postdicom_medic-wal --exclude=/postdicom_medic-shm
   --exclude=/Configurations.xml --exclude=/postdicom.medic.sh
   --exclude=/Log --exclude=/DICOM

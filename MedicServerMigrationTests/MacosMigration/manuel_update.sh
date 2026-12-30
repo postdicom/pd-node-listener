@@ -1,10 +1,10 @@
 #!/bin/bash
-# /Applications/PostDICOM/MedicServer/TestMedicFiles içindeki dosyaları çalışan MedicServer'ın üstüne kopyalar.
+# /Applications/PostDICOM/TestMedicFiles içindeki dosyaları çalışan MedicServer'ın üstüne kopyalar.
 # Önceki sürüm TestMedicFiles/Temp altına yedeklenir (Temp her çalıştırmada yenilenir, kopyalanmaz).
 # Geri almak için: revet_manuel_update.sh
 APP=/Applications/PostDICOM
 RUN=$APP/MedicServer
-SRC=$RUN/TestMedicFiles
+SRC=$APP/TestMedicFiles
 BAK=$SRC/Temp
 LABEL=postdicom.medic
 DAEMON_PLIST=/Library/LaunchDaemons/$LABEL.plist
@@ -13,7 +13,6 @@ UID_NUM=$(stat -f %u /dev/console)
 
 # Yedeklenmeyen / ezilmeyen kullanıcı verisi ve başlatıcı
 EXCL=(
-  --exclude=/TestMedicFiles
   --exclude=/postdicom_medic --exclude=/postdicom_medic-wal --exclude=/postdicom_medic-shm
   --exclude=/Configurations.xml --exclude=/postdicom.medic.sh
   --exclude=/Log --exclude=/DICOM
