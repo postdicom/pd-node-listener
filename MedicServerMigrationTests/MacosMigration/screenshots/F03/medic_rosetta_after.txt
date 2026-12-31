@@ -1,0 +1,9 @@
+F03 - Medic after restart (~12:35, Rosetta VM; x64-net10 MinimumOSVersion="")
+MedicUuid: ViPgZ+V4BUqG8QsDNCNJjQ== (BinData 3)
+Description: Medic-rosetta-test
+Status: 2
+OtherInformation.OperatingSystem: nltest_osx-x64-net6(Edited Live)
+OtherInformation.Version: 2.0.1
+OtherInformation.PlatformUuid: Z9L4NW+4UEu/9ApAbdJJLg== (x64-net6, unchanged)
+OtherInformation.ProcessorArchitecture: ARM64
+OtherInformation.OSVersion: 27.2

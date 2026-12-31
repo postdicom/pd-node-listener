@@ -1,0 +1,9 @@
+F05 - Medic after restart (12:39, Rosetta VM) - UPGRADED to x64-net10 (unexpected for F05)
+MedicUuid: ViPgZ+V4BUqG8QsDNCNJjQ== (BinData 3)
+Description: Medic-rosetta-test
+Status: 2
+OtherInformation.OperatingSystem: nltest_osx-x64
+OtherInformation.Version: 2.0.1
+OtherInformation.PlatformUuid: Je4anB2KGEeMel/ZAdvTag== (x64-net10; was Z9L4NW+4... x64-net6)
+OtherInformation.ProcessorArchitecture: ARM64
+OtherInformation.OSVersion: 27.2

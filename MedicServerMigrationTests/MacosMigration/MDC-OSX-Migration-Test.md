@@ -131,7 +131,7 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 | A01 | Medic reports OS / architecture | Passed |
 | A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Passed |
 | A03 | OS information refresh after restart | Passed |
-| B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Not run |
+| B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Observed OK (awaiting server log) |
 | B02 | Auto net upgrade, Apple Silicon (arm64-net6 → arm64-net10) | Not run |
 | B03 | Auto net upgrade blocked: macOS < 14 | Not run |
 | B04 | Auto net upgrade blocked: OS unknown / unparsable | Not run |
@@ -295,11 +295,11 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 ### B01 – Intel, macOS ≥ 14 (x64-net6 → x64-net10)
 - **Steps:**
 - **Expected:** Log `Medic platform upgraded`; `Status = Updating`, update delivered, new version reported.
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\B01\`
-- **Notes:**
+- **Result:** Observed (unplanned, during F05 setup): Rosetta VM Medic upgraded x64-net6 → x64-net10. Medic log: net10 files downloaded and moved at 12:38:55, `Updated` sent, Medic restarted 12:39:30 and sent `Started`. DB: `PlatformUuid` = `Je4anB2K…`, `Version 2.0.1`, `Status 2`. Server log line `Medic platform upgraded` not yet checked.
+- **DICOM (send / receive, before → after):** before not tested → after PASS (12:56: C-ECHO, C-STORE, C-FIND OK; portal verify succeeded)
+- **Status:** Observed OK, awaiting server log (not counted in progress)
+- **Screenshots:** `screenshots\B01\medic_rosetta_after.txt`, `medic_update_log.rtf`, `verify_succeeded_after.png`, `dicom_after_result.txt`, `dicom_after_assoc_log.png`
+- **Notes:** No DICOM "before" and no E02/E03 or G01/G02/G05 checks, so a clean B01 re-run is still needed if the server log or those checks are required. See F05.
 
 ### B02 – Apple Silicon (arm64-net6 → arm64-net10)
 - **Steps:**
@@ -432,8 +432,8 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Expected:** Log `target file list is empty`; medic stays; retry on next connect.
 - **Result:**
 - **Status:** Not run
-- **Screenshots:** `screenshots\F01\`
-- **Notes:**
+- **Screenshots:** `screenshots\F01\medic_rosetta_after.txt`
+- **Notes:** Setup: x64-net10 `Version=9.9.9` (not on CDN), `MinimumOSVersion=14.0`. Medic restarted 12:29; after it the Medic is still on x64-net6, `Version 2.0.1`, `Status 2`. Waiting for server log (`target file list is empty`) before marking Passed.
 
 ### F02 – CDN timeout (60 s)
 - **Expected:**
@@ -446,22 +446,22 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Expected:** Auto upgrade disabled, error logged.
 - **Result:**
 - **Status:** Not run
-- **Screenshots:** `screenshots\F03\`
-- **Notes:**
+- **Screenshots:** `screenshots\F03\platform_x64net10_before.txt`, `screenshots\F03\medic_rosetta_after.txt`
+- **Notes:** Setup 12:33: x64-net10 `MinimumOSVersion=""`, `Version 2.0.1`. After the restart (~12:35) the Medic is still on x64-net6, `Status 2`. Waiting for the server log (`Upgrade target platform must define MinimumOSVersion.`) before marking Passed.
 
 ### F04 – Missing `ProcessorArchitecture` on a platform
 - **Expected:** Moves to/from it rejected, error logged.
 - **Result:**
 - **Status:** Not run
-- **Screenshots:** `screenshots\F04\`
-- **Notes:**
+- **Screenshots:** `screenshots\F04\platform_x64net10_before.txt`, `screenshots\F04\medic_rosetta_after.txt`
+- **Notes:** Setup 12:36: x64-net10 `ProcessorArchitecture=""`, `MinimumOSVersion=14.0`. After the restart the Medic is still on x64-net6, `Status 2`. Waiting for the server log (architecture-mismatch `skipped`) before marking Passed.
 
 ### F05 – GUID format mismatch in DB
 - **Expected:** Platform not found or list never matches.
-- **Result:**
-- **Status:** Not run
-- **Screenshots:** `screenshots\F05\`
-- **Notes:**
+- **Result:** Unexpected: with `UpgradePlatformUuid` written as BinData subtype 4 (same bytes), the server still resolved the platform and upgraded the Medic to x64-net10 (12:39). Subtype 4 is tolerated, so this does not break lookup. Needs a different mismatch to re-run (e.g. subtype 3 with swapped byte order), pending the server log.
+- **Status:** Not run (re-run needed)
+- **Screenshots:** `screenshots\F05\platform_x64net6_before.txt`, `screenshots\F05\medic_rosetta_after.txt`
+- **Notes:** The Medic now runs the net10 build (not a B01 result: no DICOM before/after, no log yet). It must be returned to x64-net6 before F06.
 
 ### F06 – Platform not found (response code 0)
 - **Expected:** `Medic platform not found` error logged; no update.

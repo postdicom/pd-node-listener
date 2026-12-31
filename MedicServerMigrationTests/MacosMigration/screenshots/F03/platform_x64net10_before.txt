@@ -1,0 +1,9 @@
+F03 - x64-net10 platform during test (set 12:33)
+PlatformUuid: Je4anB2KGEeMel/ZAdvTag== (BinData 3)
+Name: nltest_osx-x64
+Version: 2.0.1
+VersionPathPrefix: CommonFiles/TEST/nltest_osx-x64/Versions
+ProcessorArchitecture: x64
+MinimumOSVersion: "" (empty - condition under test)
+MigratePlatformUuid: ViiBuuQlv0OD5mNywcxAYg== (arm64-net10)
+MigrateMedicList: []

@@ -1,0 +1,11 @@
+F01 - Medic after restart (12:29, Rosetta VM; x64-net10 Version=9.9.9 (not on CDN), MinimumOSVersion=14.0)
+MedicUuid: ViPgZ+V4BUqG8QsDNCNJjQ== (BinData 3)
+Description: Medic-rosetta-test
+Status: 2
+UpdatedTimeProperty.UtcDateTime: 2026-12-31T12:29:39.539+03:00
+OtherInformation.OperatingSystem: nltest_osx-x64-net6(Edited Live)
+OtherInformation.Version: 2.0.1
+OtherInformation.PlatformUuid: Z9L4NW+4UEu/9ApAbdJJLg== (x64-net6, unchanged)
+OtherInformation.ProcessorArchitecture: ARM64
+OtherInformation.OSVersion: 27.2
+OtherInformation.LocalIpAddressList: 192.168.64.2

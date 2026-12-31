@@ -1,0 +1,9 @@
+F05 - x64-net6 platform during test (set 12:39)
+PlatformUuid: Z9L4NW+4UEu/9ApAbdJJLg== (BinData 3)
+Name: nltest_osx-x64-net6(Edited Live)
+Version: 2.0.1
+VersionPathPrefix: CommonFiles/TEST/nltest_osx-x64-net6/Versions
+ProcessorArchitecture: x64
+UpgradePlatformUuid: UUID("25ee1a9c-1d8a-1847-8c7a-5fd901dbd36a")  <- BinData subtype 4 (same bytes as Je4anB2K..., x64-net10)
+MigratePlatformUuid: rMyYHEVDE0yYo8myojksVQ== (arm64-net6)
+MigrateMedicList: []
