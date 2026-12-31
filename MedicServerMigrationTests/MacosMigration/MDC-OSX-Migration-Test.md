@@ -195,6 +195,28 @@ Run these in every scenario below **that changes or restarts the medic** (error 
 Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tested`.
 
 ---
+## Preventing sleep during tests (UTM VMs + physical Macs)
+
+A sleeping host pauses the UTM VM, and a sleeping Mac stops Medic's connection to the server. This invalidates timing-based tests (about 60 s GetConfig/Ping cycle).
+
+**Host Mac (runs UTM):**
+1. Run `bash <path>/disable_sleep.sh` with sudo: `sudo bash <path>/disable_sleep.sh` (no copy or `chmod` needed; the script keeps its own backup in `/tmp`). If Terminal cannot read the folder (e.g. `~/Downloads`), put the file somewhere readable such as `~/Desktop` first.
+2. Keep the lid open and the charger plugged in. Alternatively run `caffeinate -dimsu` in a Terminal tab and leave it open.
+3. Do not close the UTM window with the red button and do not use **Pause** on the VM (the toolbar pause icon).
+4. When all tests are done: `sudo ./disable_sleep.sh restore`.
+
+**Guest (macOS VM in UTM):**
+1. Inside the VM run `sudo bash <path>/disable_sleep.sh` (same as the host, no copy needed).
+2. System Settings → Lock Screen: "Start Screen Saver when inactive" = Never, "Turn display off" = Never, "Require password after screen saver" = Never.
+3. System Settings → Battery / Energy (if shown): prevent automatic sleeping = on.
+4. Some `pmset` options are not supported in a VM; the script ignores the errors.
+5. When all tests are done: `sudo ./disable_sleep.sh restore`.
+
+**Physical Intel Mac:** same as the host steps (1, 2, 4).
+
+**Check:** `pmset -g | grep sleep` should show `sleep 0`. The Medic log must not show a gap longer than 60 s.
+
+---
 ## Fast test order (recommended)
 
 Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) and return to it for each branch.
@@ -237,28 +259,6 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - A medic restarts itself after every update, and on start it reports its **real** `OSVersion` and `ProcessorArchitecture` to the server, which overwrites any value edited in the DB.
 - So edit those DB values only on a medic that will **not** update afterwards (Branch 4). For "OS too low" on a medic that updates, use `MinimumOSVersion = 99.0` on the platform instead (Branch 2).
 - Medics read the platform from the DB on every connection (about every 60 s). No restart is needed after a DB change.
-
----
-## Preventing sleep during tests (UTM VMs + physical Macs)
-
-A sleeping host pauses the UTM VM, and a sleeping Mac stops Medic's connection to the server. This invalidates timing-based tests (about 60 s GetConfig/Ping cycle).
-
-**Host Mac (runs UTM):**
-1. Copy `disable_sleep.sh` to `/tmp` and run `chmod +x disable_sleep.sh && sudo ./disable_sleep.sh`.
-2. Keep the lid open and the charger plugged in. Alternatively run `caffeinate -dimsu` in a Terminal tab and leave it open.
-3. Do not close the UTM window with the red button and do not use **Pause** on the VM (the toolbar pause icon).
-4. When all tests are done: `sudo ./disable_sleep.sh restore`.
-
-**Guest (macOS VM in UTM):**
-1. Inside the VM copy `disable_sleep.sh` to `/tmp` and run `sudo ./disable_sleep.sh`.
-2. System Settings → Lock Screen: "Start Screen Saver when inactive" = Never, "Turn display off" = Never, "Require password after screen saver" = Never.
-3. System Settings → Battery / Energy (if shown): prevent automatic sleeping = on.
-4. Some `pmset` options are not supported in a VM; the script ignores the errors.
-5. When all tests are done: `sudo ./disable_sleep.sh restore`.
-
-**Physical Intel Mac:** same as the host steps (1, 2, 4).
-
-**Check:** `pmset -g | grep sleep` should show `sleep 0`. The Medic log must not show a gap longer than 60 s.
 
 ---
 ## A. Information reporting
