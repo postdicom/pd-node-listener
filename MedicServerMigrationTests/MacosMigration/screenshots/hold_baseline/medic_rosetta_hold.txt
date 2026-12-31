@@ -1,0 +1,14 @@
+{
+	"MedicUuid" : BinData(3,"ViPgZ+V4BUqG8QsDNCNJjQ=="),
+	"Description" : "Medic-rosetta-test",
+	"Status" : 2,
+	"UpdatedTimeProperty.UtcDateTime" : ISODate("2026-12-31T11:26:49.549+03:00"),
+	"OtherInformation" : {
+		"OperatingSystem" : "nltest_osx-x64-net6(Edited Live)",
+		"Version" : "2.0.1",
+		"PlatformUuid" : BinData(3,"Z9L4NW+4UEu/9ApAbdJJLg=="),
+		"ProcessorArchitecture" : "ARM64",
+		"OSVersion" : "27.2",
+		"LocalIpAddressList" : [ "192.168.64.2" ]
+	}
+}

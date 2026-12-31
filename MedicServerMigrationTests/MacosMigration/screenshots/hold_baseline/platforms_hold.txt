@@ -1,0 +1,45 @@
+// Platform records at hold baseline (net10 MinimumOSVersion = 99.0)
+
+{
+	"PlatformUuid" : BinData(3,"Z9L4NW+4UEu/9ApAbdJJLg=="),
+	"Name" : "nltest_osx-x64-net6(Edited Live)",
+	"Description" : "nltest_osx-x64-net6(Edited Live)",
+	"Version" : "2.0.1",
+	"VersionPathPrefix" : "CommonFiles/TEST/nltest_osx-x64-net6/Versions",
+	"ProcessorArchitecture" : "x64",
+	"UpgradePlatformUuid" : BinData(3,"Je4anB2KGEeMel/ZAdvTag=="),
+	"MigratePlatformUuid" : BinData(3,"rMyYHEVDE0yYo8myojksVQ=="),
+	"MigrateMedicList" : [ ]
+}
+
+{
+	"PlatformUuid" : BinData(3,"rMyYHEVDE0yYo8myojksVQ=="),
+	"Name" : "nltest_osx-arm64-net6",
+	"Description" : "nltest_osx-arm64-net6",
+	"Version" : "2.0.1",
+	"VersionPathPrefix" : "CommonFiles/TEST/nltest_osx-arm64-net6/Versions",
+	"ProcessorArchitecture" : "arm64",
+	"UpgradePlatformUuid" : BinData(3,"ViiBuuQlv0OD5mNywcxAYg==")
+}
+
+{
+	"PlatformUuid" : BinData(3,"Je4anB2KGEeMel/ZAdvTag=="),
+	"Name" : "nltest_osx-x64",
+	"Description" : "nltest_osx-x64",
+	"Version" : "2.0.1",
+	"VersionPathPrefix" : "CommonFiles/TEST/nltest_osx-x64/Versions",
+	"ProcessorArchitecture" : "x64",
+	"MinimumOSVersion" : "99.0",
+	"MigratePlatformUuid" : BinData(3,"ViiBuuQlv0OD5mNywcxAYg=="),
+	"MigrateMedicList" : [ ]
+}
+
+{
+	"PlatformUuid" : BinData(3,"ViiBuuQlv0OD5mNywcxAYg=="),
+	"Name" : "nltest_osx-arm64",
+	"Description" : "nltest_osx-arm64",
+	"Version" : "2.0.1",
+	"VersionPathPrefix" : "CommonFiles/TEST/nltest_osx-arm64/Versions",
+	"ProcessorArchitecture" : "arm64",
+	"MinimumOSVersion" : "99.0"
+}

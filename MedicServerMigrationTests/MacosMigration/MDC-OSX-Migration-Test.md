@@ -201,6 +201,10 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 
 **Setup (once):** server deployed; 4 CDN folders with `{Version}` content; 4 platforms in the DB (`MinimumOSVersion 14.0` on net10, `UpgradePlatformUuid`, `MigratePlatformUuid`); GUIDs in the **same format** as the existing `PlatformUuid`.
 
+**Before recording starts (hold migrations):** set `MinimumOSVersion = 99.0` on **both net10 platforms** (x64-net10 and arm64-net10) so no Medic upgrades or migrates on its own. Take the baseline records (DB, DICOM) first. Then, for each test, set `MinimumOSVersion` back to `14.0` on **only the target platform that test needs**, so it is clear which test triggered the move. Do **not** edit the Medic's `OSVersion` / `ProcessorArchitecture` in the DB (a restart overwrites them). For F03 clear `MinimumOSVersion` instead of using 99.0. List migration (C01/C02) also checks the target's `MinimumOSVersion`, so set it to `14.0` on that target as well; without a `MigrateMedicList` entry nothing migrates.
+
+**Hold baseline (done, Rosetta VM):** both net10 platforms at `MinimumOSVersion = 99.0`; the Medic (`OSVersion 27.2`, reported `ProcessorArchitecture ARM64`) stayed on `nltest_osx-x64-net6(Edited Live)` (`PlatformUuid Z9L4NW+4…`, `Version 2.0.1`) and DICOM verify succeeded (`screenshots\hold_baseline\minos_version_99.png`, Medic record: `screenshots\hold_baseline\medic_rosetta_hold.txt`, platforms: `screenshots\hold_baseline\platforms_hold.txt`). Not a B-series result, only proof that the hold works. Note: auto upgrade checks the architecture of the **platform** (x64 → x64), not the Medic's reported value, so the Rosetta Medic (reports ARM64) is still eligible for B01. List migration checks the **Medic's** reported architecture, so it matches `arm64-net6` (C01).
+
 **Evidence for every step:**
 1. Medic DB record (`PlatformUuid`, `OperatingSystem`, `Version`, `Status`).
 2. The platform record(s) involved, including `MigrateMedicList`.
@@ -233,6 +237,28 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - A medic restarts itself after every update, and on start it reports its **real** `OSVersion` and `ProcessorArchitecture` to the server, which overwrites any value edited in the DB.
 - So edit those DB values only on a medic that will **not** update afterwards (Branch 4). For "OS too low" on a medic that updates, use `MinimumOSVersion = 99.0` on the platform instead (Branch 2).
 - Medics read the platform from the DB on every connection (about every 60 s). No restart is needed after a DB change.
+
+---
+## Preventing sleep during tests (UTM VMs + physical Macs)
+
+A sleeping host pauses the UTM VM, and a sleeping Mac stops Medic's connection to the server. This invalidates timing-based tests (about 60 s GetConfig/Ping cycle).
+
+**Host Mac (runs UTM):**
+1. Copy `disable_sleep.sh` to `/tmp` and run `chmod +x disable_sleep.sh && sudo ./disable_sleep.sh`.
+2. Keep the lid open and the charger plugged in. Alternatively run `caffeinate -dimsu` in a Terminal tab and leave it open.
+3. Do not close the UTM window with the red button and do not use **Pause** on the VM (the toolbar pause icon).
+4. When all tests are done: `sudo ./disable_sleep.sh restore`.
+
+**Guest (macOS VM in UTM):**
+1. Inside the VM copy `disable_sleep.sh` to `/tmp` and run `sudo ./disable_sleep.sh`.
+2. System Settings → Lock Screen: "Start Screen Saver when inactive" = Never, "Turn display off" = Never, "Require password after screen saver" = Never.
+3. System Settings → Battery / Energy (if shown): prevent automatic sleeping = on.
+4. Some `pmset` options are not supported in a VM; the script ignores the errors.
+5. When all tests are done: `sudo ./disable_sleep.sh restore`.
+
+**Physical Intel Mac:** same as the host steps (1, 2, 4).
+
+**Check:** `pmset -g | grep sleep` should show `sleep 0`. The Medic log must not show a gap longer than 60 s.
 
 ---
 ## A. Information reporting
