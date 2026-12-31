@@ -1,0 +1,5 @@
+F06 - server log evidence (pod ...-88cd65bbd-9c6zj; LogTime is UTC, local = +3h). Setup 14:53 local = 11:53 UTC.
+LogTime: 2026-12-31 11:53:47,983 [Message: Medic platform upgrade skipped. MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d, From: 35f8d267-b86f-4b50-bff4-0a406dd2492e, To: efbeadde-adde-efbe-dead-beefdeadbeef, Reason: Target platform not found.
+LogTime: 2026-12-31 11:53:59,022 [Message: Medic platform upgrade skipped. MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d, From: 35f8d267-b86f-4b50-bff4-0a406dd2492e, To: efbeadde-adde-efbe-dead-beefdeadbeef, Reason: Target platform not found.
+LogTime: 2026-12-31 11:55:01,114 [Message: Medic platform upgrade skipped. MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d, From: 35f8d267-b86f-4b50-bff4-0a406dd2492e, To: efbeadde-adde-efbe-dead-beefdeadbeef, Reason: Target platform not found.
+To: efbeadde-adde-efbe-dead-beefdeadbeef = the random GUID (not in any platform) -> Target platform not found, Medic stays on x64-net6.

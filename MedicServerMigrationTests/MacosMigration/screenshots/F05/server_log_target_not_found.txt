@@ -1,0 +1,4 @@
+F05 attempt 2 - server log evidence (postdicom-shellserver-main-59f759c69f-9bg4j / ...-7b44db65c5-tdkmr; LogTime is UTC, local = +3h)
+Rosetta Medic 67e02356-78e5-4a05-86f1-0b033423498d: 65 identical lines, first 2026-12-31 10:36:34,400 (13:36 local), last 11:42:14,930 (14:42 local):
+Message: Medic platform upgrade skipped. MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d, From: 35f8d267-b86f-4b50-bff4-0a406dd2492e, To: 25ee1a9c-1d8a-1847-8c7a-5fd901dbd36a, Reason: Target platform not found.] - [***] - [Exception: ]
+From: 35f8d267-... = x64-net6, To: 25ee1a9c-... = swapped-byte GUID (nBruJYod...) -> platform not found, Medic stays. No Updating/Updated lines.

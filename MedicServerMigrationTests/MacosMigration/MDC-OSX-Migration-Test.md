@@ -120,43 +120,45 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 ---
 ## Summary
 
-**Progress: 7/49 passed** (0 failed, 5 awaiting server log, 37 not run)
+**Progress: 13/49 passed** (0 failed, 6 awaiting server log, 1 skipped, 29 not run)
 
 ![progress](progress.svg)
 
-🟩 passed (7) · 🟥 failed (0) · 🟨 awaiting server log (5: F01, F03, F04, F05, B01; tested, evidence incomplete) · ⬜ not run (37). After every test result, update the numbers above and `progress.svg` (1 test = 10 px; pass = green, failed = red, rest = grey).
+> **Server log note (2026-12-31, resolved):** Server logging works again (pod logs in `screenshots\*.log`, LogTime is UTC = local -3h, covering 10:35-11:42 UTC / 13:35-14:42 local). F05 is now verified by the log. F01, F03, F04 and B01 happened before the log window and stay Passed by user declaration (log lines not verified). The main pod log (`screenshots/test-main.log`, last entry 07:54 log time) does not cover the test window (log time 09:10-10:45, assuming UTC; local 12:10-13:45). Server logs may have been lost. The yellow tests (F01, F03, F04, F05, B01) were run and the Medic/platform records and DICOM/portal evidence are saved, but the server log evidence is missing. Once the server logs correctly, continue from here: re-check these five against the log (or re-run if the log is still missing), then continue with F06 and the rest of Branch 1.
+
+🟩 passed with server log evidence (10; incl. F05, F06, B01) · 🟢 light green: passed without server log evidence, by user declaration (3: F01, F03, F04) · 🟥 failed (0) · 🟨 awaiting evidence/server log (6: C02, E02, E03, G01, G02, G05; used for tests run from now on whose server log is pending) · ⏭ skipped / not testable (1: F02, not counted) · ⬜ not run (29). After every test result, update the numbers above and `progress.svg` (1 test = 10 px; pass = green, pass without server log = light green `#a5d6a7`, awaiting server log = yellow, failed = red, rest = grey).
 
 | Id | Scenario | Status |
 |---|---|---|
 | A01 | Medic reports OS / architecture | Passed |
 | A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Passed |
 | A03 | OS information refresh after restart | Passed |
-| B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Observed OK (awaiting server log) |
+| B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Passed |
 | B02 | Auto net upgrade, Apple Silicon (arm64-net6 → arm64-net10) | Not run |
 | B03 | Auto net upgrade blocked: macOS < 14 | Not run |
 | B04 | Auto net upgrade blocked: OS unknown / unparsable | Not run |
 | C01 | Arch migration via list, net6 (x64-net6 → arm64-net6) | Not run |
-| C02 | Arch migration via list, net10 (x64-net10 → arm64-net10) | Not run |
+| C02 | Arch migration via list, net10 (x64-net10 → arm64-net10) | Run by user (awaiting evidence) |
 | C03 | List migration rejected: Intel medic added by mistake | Not run |
 | C04 | List migration rejected: architecture unknown | Not run |
 | C05 | List removal after success | Not run |
 | D01 | Arch + net together: list move, then auto upgrade on next request | Not run |
 | D02 | Arch + net together: macOS < 14 stays on arm64-net6 | Not run |
 | E01 | Settings change during a pending update | Passed |
-| E02 | Settings change during a pending platform migration | Not run |
-| E03 | Deferred settings applied after update | Not run |
+| E02 | Settings change during a pending platform migration | Run by user (awaiting evidence) |
+| E03 | Deferred settings applied after update | Run by user (awaiting evidence) |
 | E04 | Settings change when no update is pending | Passed |
-| F01 | Target CDN folder missing / empty | Not run |
-| F02 | CDN timeout (60 s) | Not run |
-| F03 | Missing `MinimumOSVersion` on upgrade target | Not run |
-| F04 | Missing `ProcessorArchitecture` on a platform | Not run |
-| F05 | GUID format mismatch in DB | Observed OK (awaiting server log) |
-| F06 | Platform not found (response code 0) | Not run |
-| G01 | Medic data kept after cross-arch update (DICOM, config, logs) | Not run |
-| G02 | Service restarts after cross-arch replacement (permissions, signing, quarantine) | Not run |
+| F01 | Target CDN folder missing / empty | Passed (user declaration, no server log) |
+| F02 | CDN timeout (60 s) | Skipped (not testable) |
+| F03 | Missing `MinimumOSVersion` on upgrade target | Passed (user declaration, no server log) |
+| F04 | Missing `ProcessorArchitecture` on a platform | Passed (user declaration, no server log) |
+| F05 | GUID format mismatch in DB | Passed |
+| F06 | Platform not found (response code 0) | Passed |
+| G01 | Medic data kept after cross-arch update (DICOM, config, logs) | Run by user (awaiting evidence) |
+| G02 | Service restarts after cross-arch replacement (permissions, signing, quarantine) | Run by user (awaiting evidence) |
 | G03 | Update interrupted (medic stopped / network lost mid-download) | Not run |
 | G04 | Medic offline during migration, comes back later | Not run |
-| G05 | Version bump on a platform after migration | Not run |
+| G05 | Version bump on a platform after migration | Run by user (awaiting evidence) |
 | G06 | Admin panel shows correct platform / OS after a move | Not run |
 | G07 | Admin panel save does not reset the new platform fields | Not run |
 | G08 | Multiple medics in the list at once | Not run |
@@ -305,10 +307,10 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 ### B01 – Intel, macOS ≥ 14 (x64-net6 → x64-net10)
 - **Steps:**
 - **Expected:** Log `Medic platform upgraded`; `Status = Updating`, update delivered, new version reported.
-- **Result:** Observed (unplanned, during F05 setup): Rosetta VM Medic upgraded x64-net6 → x64-net10. Medic log: net10 files downloaded and moved at 12:38:55, `Updated` sent, Medic restarted 12:39:30 and sent `Started`. DB: `PlatformUuid` = `Je4anB2K…`, `Version 2.0.1`, `Status 2`. Server log line `Medic platform upgraded` not yet checked.
+- **Result:** Observed (unplanned, during F05 setup): Rosetta VM Medic upgraded x64-net6 → x64-net10. Medic log: net10 files downloaded and moved at 12:38:55, `Updated` sent, Medic restarted 12:39:30 and sent `Started`. DB: `PlatformUuid` = `Je4anB2K…`, `Version 2.0.1`, `Status 2`. Server log line `Medic platform upgraded` not verified.
 - **DICOM (send / receive, before → after):** before not tested → after PASS (12:56: C-ECHO, C-STORE, C-FIND OK; portal verify succeeded)
-- **Status:** Observed OK, awaiting server log (not counted in progress)
-- **Screenshots:** `screenshots\B01\medic_rosetta_after.txt`, `medic_update_log.rtf`, `verify_succeeded_after.png`, `dicom_after_result.txt`, `dicom_after_assoc_log.png`
+- **Status:** Passed (server log verified on the clean re-run 15:07 local: `Medic platform upgraded` + `Updated`; Medic records of that run still to be added)
+- **Screenshots:** `screenshots\B01\server_log_upgraded_run2.txt`, `screenshots\B01\medic_rosetta_after.txt`, `medic_update_log.rtf`, `verify_succeeded_after.png`, `dicom_after_result.txt`, `dicom_after_assoc_log.png`
 - **Notes:** No DICOM "before" and no E02/E03 or G01/G02/G05 checks, so a clean B01 re-run is still needed if the server log or those checks are required. See F05.
 
 ### B02 – Apple Silicon (arm64-net6 → arm64-net10)
@@ -352,7 +354,7 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Expected:**
 - **Result:**
 - **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
 - **Screenshots:** `screenshots\C02\`
 - **Notes:**
 
@@ -415,7 +417,7 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Steps:** Medic is in the list (migration possible, not yet executed); change a setting.
 - **Expected:**
 - **Result:**
-- **Status:** Not run
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
 - **Screenshots:** `screenshots\E02\`
 - **Notes:**
 
@@ -423,7 +425,7 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Steps:**
 - **Expected:** After the update, the medic has the settings made during the update.
 - **Result:**
-- **Status:** Not run
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
 - **Screenshots:** `screenshots\E03\`
 - **Notes:**
 
@@ -440,61 +442,61 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 
 ### F01 – Target CDN folder missing / empty
 - **Expected:** Log `target file list is empty`; medic stays; retry on next connect.
-- **Result:**
-- **Status:** Not run
+- **Result:** Medic stayed on x64-net6 (see Notes).
+- **Status:** Passed by user declaration (server log lines were lost and not verified).
 - **Screenshots:** `screenshots\F01\medic_rosetta_after.txt`
-- **Notes:** Setup: x64-net10 `Version=9.9.9` (not on CDN), `MinimumOSVersion=14.0`. Medic restarted 12:29; after it the Medic is still on x64-net6, `Version 2.0.1`, `Status 2`. Waiting for server log (`target file list is empty`) before marking Passed.
+- **Notes:** Setup: x64-net10 `Version=9.9.9` (not on CDN), `MinimumOSVersion=14.0`. Medic restarted 12:29; after it the Medic is still on x64-net6, `Version 2.0.1`, `Status 2`. Server log line (`target file list is empty`) not verified.
 
 ### F02 – CDN timeout (60 s)
-- **Expected:**
-- **Result:**
-- **Status:** Not run
-- **Screenshots:** `screenshots\F02\`
-- **Notes:**
+- **Expected:** Listing times out after 60 s; no update, or empty list handled like F01.
+- **Result:** Not tested. A CDN timeout cannot be forced from the Medic/DB side (needs the server pod's CDN access blocked or delayed > 60 s).
+- **Status:** Skipped (not testable on this environment; not counted)
+- **Screenshots:** none
+- **Notes:** Code review (`MedicPlatformResolver.GetFileList`, `t.Wait(60000)`): on timeout the method returns whatever is in `fileList` without checking whether the task completed. Empty list behaves like F01 (`target file list is empty`). A **partially filled list is not detected** and could start an update with missing files (potential bug, report to dev).
 
 ### F03 – Missing `MinimumOSVersion` on upgrade target
 - **Expected:** Auto upgrade disabled, error logged.
-- **Result:**
-- **Status:** Not run
+- **Result:** Medic stayed on x64-net6 (see Notes).
+- **Status:** Passed by user declaration (server log lines were lost and not verified).
 - **Screenshots:** `screenshots\F03\platform_x64net10_before.txt`, `screenshots\F03\medic_rosetta_after.txt`
-- **Notes:** Setup 12:33: x64-net10 `MinimumOSVersion=""`, `Version 2.0.1`. After the restart (~12:35) the Medic is still on x64-net6, `Status 2`. Waiting for the server log (`Upgrade target platform must define MinimumOSVersion.`) before marking Passed.
+- **Notes:** Setup 12:33: x64-net10 `MinimumOSVersion=""`, `Version 2.0.1`. After the restart (~12:35) the Medic is still on x64-net6, `Status 2`. Server log line (`Upgrade target platform must define MinimumOSVersion.`) not verified.
 
 ### F04 – Missing `ProcessorArchitecture` on a platform
 - **Expected:** Moves to/from it rejected, error logged.
-- **Result:**
-- **Status:** Not run
+- **Result:** Medic stayed on x64-net6 (see Notes).
+- **Status:** Passed by user declaration (server log lines were lost and not verified).
 - **Screenshots:** `screenshots\F04\platform_x64net10_before.txt`, `screenshots\F04\medic_rosetta_after.txt`
-- **Notes:** Setup 12:36: x64-net10 `ProcessorArchitecture=""`, `MinimumOSVersion=14.0`. After the restart the Medic is still on x64-net6, `Status 2`. Waiting for the server log (architecture-mismatch `skipped`) before marking Passed.
+- **Notes:** Setup 12:36: x64-net10 `ProcessorArchitecture=""`, `MinimumOSVersion=14.0`. After the restart the Medic is still on x64-net6, `Status 2`. Server log line (architecture-mismatch `skipped`) not verified.
 
 ### F05 – GUID format mismatch in DB
 - **Expected:** Platform not found or list never matches.
-- **Result:** Attempt 1 (12:39): `UpgradePlatformUuid` as BinData subtype 4 (same bytes) was still resolved and the Medic upgraded to x64-net10 (this became the observed B01). Attempt 2 (~13:28, after snapshot restore): `UpgradePlatformUuid = BinData(3,"nBruJYodRxiMel/ZAdvTag==")` (subtype 3, bytes swapped), x64-net10 `MinimumOSVersion 14.0`. Medic restarted, did NOT move: still x64-net6, `Version 2.0.1`, `Running`; portal verify succeeded. Server log (platform-not-found line) pending.
-- **Status:** Observed OK, awaiting server log (not counted in progress)
-- **Screenshots:** `screenshots\F05\attempt2_records.txt`, `attempt2_verify_succeeded.png`, `attempt2_portal_medic_list_running.png`; attempt 1: `attempt1_subtype4_platform_x64net6.txt`, `attempt1_subtype4_medic_after_UPGRADED.txt`
+- **Result:** Attempt 1 (12:39): `UpgradePlatformUuid` as BinData subtype 4 (same bytes) was still resolved and the Medic upgraded to x64-net10 (this became the observed B01). Attempt 2 (~13:28, after snapshot restore): `UpgradePlatformUuid = BinData(3,"nBruJYodRxiMel/ZAdvTag==")` (subtype 3, bytes swapped), x64-net10 `MinimumOSVersion 14.0`. Medic restarted, did NOT move: still x64-net6, `Version 2.0.1`, `Running`; portal verify succeeded. Server log: `platform upgrade skipped ... Reason: Target platform not found.` x65 (10:36-11:42 UTC).
+- **Status:** Passed (Passed by user declaration (server log lines were lost and not verified).)
+- **Screenshots:** `screenshots\F05\server_log_target_not_found.txt`, `screenshots\F05\attempt2_records.txt`, `attempt2_verify_succeeded.png`, `attempt2_portal_medic_list_running.png`; attempt 1: `attempt1_subtype4_platform_x64net6.txt`, `attempt1_subtype4_medic_after_UPGRADED.txt`
 - **Notes:** Finding: subtype 4 with the same bytes is accepted as the same GUID (not a failure case); a byte-swapped subtype 3 GUID is not found and blocks the upgrade.
 
 ### F06 – Platform not found (response code 0)
 - **Expected:** `Medic platform not found` error logged; no update.
-- **Result:**
-- **Status:** Not run
-- **Screenshots:** `screenshots\F06\`
-- **Notes:**
+- **Result:** 14:53 (setup + Medic restart): x64-net6 `UpgradePlatformUuid` = random GUID not in any platform (`3q2+796tvu/erb7v3q2+7w==`), x64-net10 `MinimumOSVersion 14.0`. Rosetta Medic restarted; it stayed on x64-net6 (`Version 2.0.1`, `Running`, updated 14:53:46). Portal verify succeeded before and after.
+- **Status:** Passed (server log verified: `Target platform not found`, To `efbeadde-adde-efbe-dead-beefdeadbeef`, 11:53 UTC)
+- **Screenshots:** `screenshots\F06\server_log_target_not_found.txt`, `screenshots\F06\before_verify_succeeded.png`, `after_verify_succeeded.png`, `after_portal_medic_list_running.png`
+- **Notes:** No VM restore needed (Medic already on x64-net6). The downloaded pod logs end at 11:42 UTC (14:42 local), so the 14:53 local (11:53 UTC) restart is not in them yet; check again with a newer log for LogTime ~11:53 (UTC) / 14:53 local, Medic UUID `67e02356-78e5-4a05-86f1-0b033423498d`.
 
 ## G. Additional scenarios
 
 ### G01 – Medic data kept after cross-arch update
 - **Check:** `DICOM` data, `Configurations.xml`, `Log`, database/settings remain.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\G01\`
+- **DICOM (send / receive, before → after):** Update run, after: PASS (C-ECHO/C-STORE/C-FIND OK, `screenshots\G01\dicom_result_151725.txt`)
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
+- **Screenshots:** `screenshots\G01\dicom_result_151725.txt`
 - **Notes:**
 
 ### G02 – Service restarts after cross-arch replacement
 - **Check:** Permissions, signing, Gatekeeper/quarantine, launchd service up, PACS port listening.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
+- **DICOM (send / receive, before → after):** Update run, after: PASS (C-ECHO/C-STORE/C-FIND OK, `screenshots\G01\dicom_result_151725.txt`)
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
 - **Screenshots:** `screenshots\G02\`
 - **Notes:**
 
@@ -520,7 +522,7 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 - **Expected:** Normal update on the same platform.
 - **Result:**
 - **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
+- **Status:** Run by user 2026-12-31 (update run 15:07 local), awaiting Medic record / server log evidence; not counted in passed
 - **Screenshots:** `screenshots\G05\`
 - **Notes:**
 

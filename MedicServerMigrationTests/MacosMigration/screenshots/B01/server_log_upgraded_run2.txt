@@ -1,0 +1,5 @@
+B01 (clean run, 15:07 local) - server log evidence (pod ...-88cd65bbd-9c6zj; LogTime UTC = local -3h)
+LogTime: 2026-12-31 12:07:51,810 [Message: Medic platform upgraded. MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d, From: 35f8d267-b86f-4b50-bff4-0a406dd2492e, To: 9c1aee25-8a1d-4718-8c7a-5fd901dbd36a]
+LogTime: 2026-12-31 12:07:58,756 [Message: Socket message received. SocketMessage: RelatedId: 15, MessageType: MedicGeneralRequestMessage, ManagementType: Updated, MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d]
+LogTime: 2026-12-31 12:07:58,792 [Message: Socket message sent. SocketMessage: RelatedId: 526, MessageType: MedicGeneralResponseMessage, ManagementType: Updated, MedicUuid: 67e02356-78e5-4a05-86f1-0b033423498d]
+From 35f8d267-... = x64-net6, To 9c1aee25-... = x64-net10. Updated received 7 s after the upgrade line.
