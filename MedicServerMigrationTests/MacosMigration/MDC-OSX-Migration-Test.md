@@ -216,6 +216,16 @@ A sleeping host pauses the UTM VM, and a sleeping Mac stops Medic's connection t
 
 **Check:** `pmset -g | grep sleep` should show `sleep 0`. The Medic log must not show a gap longer than 60 s.
 
+### After a VM restore / reboot / resume: hard-restart the Medic
+
+After a snapshot restore or reboot the Medic can stay "Restarting" for minutes (stale clock, port 2500 still held). Run in the guest, every time:
+
+```
+sudo bash /tmp/restart_medic.sh
+```
+
+(`restart_medic.sh` is in this folder; copy it to `/tmp` or `~/Desktop`, not `~/Downloads`.) It syncs the clock, stops the service and any leftover MedicServer process, frees port 2500, starts the service and waits until 2500 is listening (max 90 s). Then wait for `Status = Online` in the DB / portal verify before starting the test. If the script reports port 2500 still in use, note the time and send the output.
+
 ---
 ## Fast test order (recommended)
 
