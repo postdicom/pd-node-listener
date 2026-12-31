@@ -1,0 +1,13 @@
+Target      : 127.0.0.1:1024  called AET=PD-CLOUD  calling AET=PDMDCTEST
+File        : /Users/norosetta/pd-node-listener/MedicServerMigrationTests/MacosMigration/DicomTest/test.dcm
+PatientName : TEST DISPLAY AREA  PatientID: DISA_Pnn
+StudyUID    : 1.2.276.0.7230010.3.200.8
+
+C-ECHO  : OK
+C-STORE : OK (status 0x0000)
+C-FIND  : 1 study listed, sent study FOUND
+
+--- Studies ---
+19991117 | TEST DISPLAY AREA | DISA_Pnn | Displayed Area Test | 1.2.276.0.7230010.3.200.8 | 1 inst
+
+RESULT: PASS
