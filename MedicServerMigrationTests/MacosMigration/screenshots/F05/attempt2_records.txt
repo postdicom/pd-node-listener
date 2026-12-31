@@ -1,0 +1,13 @@
+F05 attempt 2 - BEFORE (~13:20, Rosetta VM after snapshot restore)
+Medic ViPgZ+V4BUqG8QsDNCNJjQ== (Medic-rosetta-test): PlatformUuid Z9L4NW+4UEu/9ApAbdJJLg== (x64-net6), Version 2.0.1, Status 2, ProcessorArchitecture ARM64, OSVersion 27.2
+x64-net6 (Z9L4NW+4...): Version 2.0.1, ProcessorArchitecture x64, UpgradePlatformUuid BinData(3,"Je4anB2KGEeMel/ZAdvTag==") (correct), MigratePlatformUuid rMyYHEVD... (arm64-net6), MigrateMedicList []
+x64-net10 (Je4anB2K...): Version 2.0.1, ProcessorArchitecture x64, MinimumOSVersion 99.0 (hold), MigratePlatformUuid ViiBuuQl... (arm64-net10), MigrateMedicList []
+
+F05 attempt 2 - CHANGED (~13:25-13:28)
+x64-net6.UpgradePlatformUuid = BinData(3,"nBruJYodRxiMel/ZAdvTag==")  (subtype 3, first 8 bytes swapped; matches no platform)
+x64-net10.MinimumOSVersion = 14.0 (target eligible, only the GUID is wrong)
+Medic restarted ~13:28 (UpdatedTimeProperty 13:28:14 per portal list)
+
+F05 attempt 2 - AFTER (portal)
+Medic list: nltest_osx-x64-net6(Edited Live), Version 2.0.1, Status Running, updated 31.12.2026 13:28:14 -> stayed on x64-net6, no upgrade
+Portal DICOM verify: Succeeded

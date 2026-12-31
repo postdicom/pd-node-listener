@@ -120,11 +120,11 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 ---
 ## Summary
 
-**Progress: 7/49 passed** (0 failed, 42 not run)
+**Progress: 7/49 passed** (0 failed, 5 awaiting server log, 37 not run)
 
 ![progress](progress.svg)
 
-🟩 passed (7) · 🟥 failed (0) · ⬜ not run (42). After every test result, update the numbers above and `progress.svg` (1 test = 10 px; pass = green, failed = red, rest = grey).
+🟩 passed (7) · 🟥 failed (0) · 🟨 awaiting server log (5: F01, F03, F04, F05, B01; tested, evidence incomplete) · ⬜ not run (37). After every test result, update the numbers above and `progress.svg` (1 test = 10 px; pass = green, failed = red, rest = grey).
 
 | Id | Scenario | Status |
 |---|---|---|
@@ -150,7 +150,7 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 | F02 | CDN timeout (60 s) | Not run |
 | F03 | Missing `MinimumOSVersion` on upgrade target | Not run |
 | F04 | Missing `ProcessorArchitecture` on a platform | Not run |
-| F05 | GUID format mismatch in DB | Not run |
+| F05 | GUID format mismatch in DB | Observed OK (awaiting server log) |
 | F06 | Platform not found (response code 0) | Not run |
 | G01 | Medic data kept after cross-arch update (DICOM, config, logs) | Not run |
 | G02 | Service restarts after cross-arch replacement (permissions, signing, quarantine) | Not run |
@@ -468,10 +468,10 @@ Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) an
 
 ### F05 – GUID format mismatch in DB
 - **Expected:** Platform not found or list never matches.
-- **Result:** Unexpected: with `UpgradePlatformUuid` written as BinData subtype 4 (same bytes), the server still resolved the platform and upgraded the Medic to x64-net10 (12:39). Subtype 4 is tolerated, so this does not break lookup. Needs a different mismatch to re-run (e.g. subtype 3 with swapped byte order), pending the server log.
-- **Status:** Not run (re-run needed)
-- **Screenshots:** `screenshots\F05\platform_x64net6_before.txt`, `screenshots\F05\medic_rosetta_after.txt`
-- **Notes:** The Medic now runs the net10 build (not a B01 result: no DICOM before/after, no log yet). It must be returned to x64-net6 before F06.
+- **Result:** Attempt 1 (12:39): `UpgradePlatformUuid` as BinData subtype 4 (same bytes) was still resolved and the Medic upgraded to x64-net10 (this became the observed B01). Attempt 2 (~13:28, after snapshot restore): `UpgradePlatformUuid = BinData(3,"nBruJYodRxiMel/ZAdvTag==")` (subtype 3, bytes swapped), x64-net10 `MinimumOSVersion 14.0`. Medic restarted, did NOT move: still x64-net6, `Version 2.0.1`, `Running`; portal verify succeeded. Server log (platform-not-found line) pending.
+- **Status:** Observed OK, awaiting server log (not counted in progress)
+- **Screenshots:** `screenshots\F05\attempt2_records.txt`, `attempt2_verify_succeeded.png`, `attempt2_portal_medic_list_running.png`; attempt 1: `attempt1_subtype4_platform_x64net6.txt`, `attempt1_subtype4_medic_after_UPGRADED.txt`
+- **Notes:** Finding: subtype 4 with the same bytes is accepted as the same GUID (not a failure case); a byte-swapped subtype 3 GUID is not found and blocks the upgrade.
 
 ### F06 – Platform not found (response code 0)
 - **Expected:** `Medic platform not found` error logged; no update.
