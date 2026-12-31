@@ -182,7 +182,7 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 
 ## Common checks for every scenario (DICOM)
 
-Run these in **every** scenario below, both **before** the change (baseline) and **after** the medic finishes updating / moving. Record the result in each scenario's `DICOM` line and put the screenshots in that scenario's folder (`dicom-*.png`).
+Run these in every scenario below **that changes or restarts the medic** (error / rejection / blocked / no-install / settings-only / UI scenarios have no DICOM line), both **before** the change (baseline) and **after** the medic finishes updating / moving. Record the result in each scenario's `DICOM` line and put the screenshots in that scenario's folder (`dicom-*.png`).
 
 1. **Receive (C-STORE into the medic):** send a study from a modality or test tool (e.g. `storescu`) to the medic PACS port. Expected: study stored, visible in the medic and uploaded/forwarded as before.
 2. **Send (C-STORE from the medic):** send a study from the medic to a remote PACS / the cloud. Expected: transfer completes, remote side has all images.
@@ -193,6 +193,46 @@ Run these in **every** scenario below, both **before** the change (baseline) and
 6. For cross-architecture moves (x64 → arm64): confirm DICOM libraries/plugins load on the new binary (no missing-library errors).
 
 Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tested`.
+
+---
+## Fast test order (recommended)
+
+Take a **snapshot of the Rosetta VM** (clean, on x64-net6, baseline recorded) and return to it for each branch.
+
+**Setup (once):** server deployed; 4 CDN folders with `{Version}` content; 4 platforms in the DB (`MinimumOSVersion 14.0` on net10, `UpgradePlatformUuid`, `MigratePlatformUuid`); GUIDs in the **same format** as the existing `PlatformUuid`.
+
+**Evidence for every step:**
+1. Medic DB record (`PlatformUuid`, `OperatingSystem`, `Version`, `Status`).
+2. The platform record(s) involved, including `MigrateMedicList`.
+3. Server log line (`Medic platform migrated` / `upgraded` / `skipped` + `Reason`).
+4. DICOM before and after: `dicom_test.sh` output + Medic log screenshot (`dicom-*.png` / `.txt`).
+
+**Branch 1 – Rosetta VM (x64 process, ARM hardware, macOS 27.2)**
+1. Broken targets first (medic eligible, target broken). Expect a `skipped` log and the medic stays: **F01** empty CDN folder, **F03** missing `MinimumOSVersion`, **F04** missing `ProcessorArchitecture`, **F05** GUID format mismatch, **F06** platform not found (code 0).
+2. Fix the target, then **B01**: x64-net6 → x64-net10.
+3. While the update is pending: change a setting (**E02**, **E03**).
+4. After the update: **G01** data kept, **G02** service restarts, **G05** version bump.
+5. Add the medic to the `MigrateMedicList` of x64-net10: **C02** x64-net10 → arm64-net10.
+
+**Branch 2 – Rosetta VM, back to the snapshot**
+1. Set `MinimumOSVersion = 99.0` on both net10 platforms (simulates "OS too low" without touching the medic's data).
+2. Add the medic to the `MigrateMedicList` of x64-net6: **C01** moves to arm64-net6 and does **not** go to net10 (**D02**).
+3. Set `MinimumOSVersion` back to `14.0`: **D01** / **G09** the next request moves to arm64-net10 (one move per request, list wins). Check that the UUID is gone from the list (**C05**).
+
+**Branch 3 – arm64 native VM:** **B02** arm64-net6 → arm64-net10.
+
+**Branch 4 – physical Intel Mac (macOS 11.7, no update expected)**
+- **B03** OS < 14 stays on net6.
+- **B04** set the medic's `OSVersion` to empty, then `Darwin 23.1.0`: stays, silently.
+- **C03** add to the list: `skipped` (architecture mismatch), and no auto upgrade while listed.
+- **C04** set `ProcessorArchitecture` to empty and add to the list: `skipped`.
+
+**Last:** G03 (interrupted update), G04 (offline during migration), G08 (several medics in the list), G11 (no way back), G13 (old build), G14 (concurrent GetConfig / Ping), then the Migrator (H01–H11).
+
+**Important:**
+- A medic restarts itself after every update, and on start it reports its **real** `OSVersion` and `ProcessorArchitecture` to the server, which overwrites any value edited in the DB.
+- So edit those DB values only on a medic that will **not** update afterwards (Branch 4). For "OS too low" on a medic that updates, use `MinimumOSVersion = 99.0` on the platform instead (Branch 2).
+- Medics read the platform from the DB on every connection (about every 60 s). No restart is needed after a DB change.
 
 ---
 ## A. Information reporting
@@ -248,7 +288,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:**
 - **Expected:** Medic stays on net6, no log entry.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\B03\`
 - **Notes:**
@@ -257,7 +296,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Empty `OSVersion`, and a value like `Darwin 23.1.0`.
 - **Expected:** Medic stays, silently.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\B04\`
 - **Notes:**
@@ -286,7 +324,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:**
 - **Expected:** Log `Medic platform migration skipped` (architecture mismatch); medic stays; no auto upgrade while listed.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\C03\`
 - **Notes:**
@@ -295,7 +332,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:**
 - **Expected:**
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\C04\`
 - **Notes:**
@@ -304,7 +340,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:**
 - **Expected:** UUID removed only after the medic save succeeded; no `could not be removed` log.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\C05\`
 - **Notes:**
@@ -344,7 +379,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Medic is in the list (migration possible, not yet executed); change a setting.
 - **Expected:**
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\E02\`
 - **Notes:**
@@ -353,7 +387,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:**
 - **Expected:** After the update, the medic has the settings made during the update.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\E03\`
 - **Notes:**
@@ -372,7 +405,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F01 – Target CDN folder missing / empty
 - **Expected:** Log `target file list is empty`; medic stays; retry on next connect.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F01\`
 - **Notes:**
@@ -380,7 +412,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F02 – CDN timeout (60 s)
 - **Expected:**
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F02\`
 - **Notes:**
@@ -388,7 +419,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F03 – Missing `MinimumOSVersion` on upgrade target
 - **Expected:** Auto upgrade disabled, error logged.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F03\`
 - **Notes:**
@@ -396,7 +426,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F04 – Missing `ProcessorArchitecture` on a platform
 - **Expected:** Moves to/from it rejected, error logged.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F04\`
 - **Notes:**
@@ -404,7 +433,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F05 – GUID format mismatch in DB
 - **Expected:** Platform not found or list never matches.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F05\`
 - **Notes:**
@@ -412,7 +440,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### F06 – Platform not found (response code 0)
 - **Expected:** `Medic platform not found` error logged; no update.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\F06\`
 - **Notes:**
@@ -464,7 +491,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G06 – Admin panel shows correct platform / OS
 - **Check:** `OperatingSystem` equals the target platform `Name` after a move.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G06\`
 - **Notes:**
@@ -472,7 +498,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G07 – Admin panel save keeps the new platform fields
 - **Steps:** Edit and save a platform in the admin panel; re-check `Upgrade/MigratePlatformUuid`, `MigrateMedicList`, `MinimumOSVersion`, `ProcessorArchitecture`.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G07\`
 - **Notes:**
@@ -505,7 +530,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G11 – No way back
 - **Expected:** net10 medic is never moved back to net6 / x64 automatically.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G11\`
 - **Notes:**
@@ -513,7 +537,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G12 – Non-macOS medics unaffected
 - **Check:** Windows and Ubuntu medics keep their platform and updates.
 - **Result:** No effect observed on Windows / Ubuntu medics during the test period (per tester): platform and updates unchanged.
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Passed
 - **Screenshots:** `screenshots\G12\`
 - **Notes:** Based on tester observation; no screenshots attached.
@@ -521,7 +544,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G13 – Pre-change medic (old build, no OS info)
 - **Expected:** Behaviour unchanged; no move until it reports OS info.
 - **Result:**
-- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G13\`
 - **Notes:**
@@ -529,7 +551,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ### G14 – Concurrent GetConfig / Ping
 - **Expected:** Only one platform move; no duplicate update or inconsistent state.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G14\`
 - **Notes:**
@@ -558,7 +579,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Run on a Mac without `/Applications/PostDICOM/MedicServer/MedicServer`.
 - **Expected:** Dialog "not installed"; nothing changed.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\H03\`
 - **Notes:**
@@ -567,7 +587,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Press Later; separately cancel the password prompt.
 - **Expected:** Nothing changed; service keeps running as before.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\H04\`
 - **Notes:**
@@ -603,7 +622,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Start the migrator twice at the same time.
 - **Expected:** Second run reports "Another migration is already running".
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\H08\`
 - **Notes:**
@@ -621,7 +639,6 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Steps:** Download the zip, unzip, double-click on a Mac without developer tools; also on macOS 10.15 if available.
 - **Expected:** Opens without a warning (signed + notarized + stapled).
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\H10\`
 - **Notes:**
