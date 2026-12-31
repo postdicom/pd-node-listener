@@ -1,0 +1,2 @@
+"ProcessorArchitecture" : "X64",
+		"OSVersion" : "11.7"

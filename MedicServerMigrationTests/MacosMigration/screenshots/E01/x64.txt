@@ -1,0 +1,13 @@
+"Description" : "x64-fiziksel",
+	"Status" : 2,
+	"OtherInformation" : {
+		"IpAddress" : "178.251.45.64",
+		"OperatingSystem" : "nltest_osx-x64-net6(Edited Live)",
+		"Version" : "2.0.1",
+		"LocalIpAddressList" : [ "10.10.10.22" ],
+		"HardwareId" : "",
+		"PlatformUuid" : BinData(3,"Z9L4NW+4UEu/9ApAbdJJLg=="),
+		"AllIpAddressList" : [ "Date: 12/30/2026 12:13:09, IpAddress: 10.10.10.22" ],
+		"ProcessorArchitecture" : "X64",
+		"OSVersion" : "11.7"
+	},

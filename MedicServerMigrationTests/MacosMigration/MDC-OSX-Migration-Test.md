@@ -120,11 +120,17 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 ---
 ## Summary
 
+**Progress: 7/49 passed** (0 failed, 42 not run)
+
+![progress](progress.svg)
+
+🟩 passed (7) · 🟥 failed (0) · ⬜ not run (42). After every test result, update the numbers above and `progress.svg` (1 test = 10 px; pass = green, failed = red, rest = grey).
+
 | Id | Scenario | Status |
 |---|---|---|
-| A01 | Medic reports OS / architecture | Failed |
+| A01 | Medic reports OS / architecture | Passed |
 | A02 | Rosetta: x64 process on Apple Silicon reports ARM64 | Passed |
-| A03 | OS information refresh after restart | Not run |
+| A03 | OS information refresh after restart | Passed |
 | B01 | Auto net upgrade, Intel, macOS ≥ 14 (x64-net6 → x64-net10) | Not run |
 | B02 | Auto net upgrade, Apple Silicon (arm64-net6 → arm64-net10) | Not run |
 | B03 | Auto net upgrade blocked: macOS < 14 | Not run |
@@ -136,10 +142,10 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 | C05 | List removal after success | Not run |
 | D01 | Arch + net together: list move, then auto upgrade on next request | Not run |
 | D02 | Arch + net together: macOS < 14 stays on arm64-net6 | Not run |
-| E01 | Settings change during a pending update | Not run |
+| E01 | Settings change during a pending update | Passed |
 | E02 | Settings change during a pending platform migration | Not run |
 | E03 | Deferred settings applied after update | Not run |
-| E04 | Settings change when no update is pending | Not run |
+| E04 | Settings change when no update is pending | Passed |
 | F01 | Target CDN folder missing / empty | Not run |
 | F02 | CDN timeout (60 s) | Not run |
 | F03 | Missing `MinimumOSVersion` on upgrade target | Not run |
@@ -155,9 +161,9 @@ Requirement: `nltest.postdicom.com` must serve a valid certificate (`*.postdicom
 | G07 | Admin panel save does not reset the new platform fields | Not run |
 | G08 | Multiple medics in the list at once | Not run |
 | G09 | Medic in list AND eligible for auto upgrade (list wins, one move per request) | Not run |
-| G10 | New installation lands on the correct platform | Not run |
+| G10 | New installation lands on the correct platform | Passed |
 | G11 | No way back: net10 medic is never downgraded | Not run |
-| G12 | Non-macOS medics (Windows / Ubuntu) unaffected | Not run |
+| G12 | Non-macOS medics (Windows / Ubuntu) unaffected | Passed |
 | G13 | Pre-change medic (old build, no OS info) is unaffected | Not run |
 | G14 | Concurrent GetConfig / Ping does not double-move | Not run |
 | H01 | Migrator: Migrator happy path: LaunchAgent install → system LaunchDaemon | Not run |
@@ -195,33 +201,30 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Goal:** After start, `OtherInformation.OSVersion` is `major.minor` and `ProcessorArchitecture` is `ARM64` / `X64` for the real hardware.
 - **Steps:** Started the medic on three machines (arm64 native VM, arm64 VM running the x64 pkg via Rosetta, physical x64 Mac 11.7.11) and read the DB record of each.
 - **Expected:** Log `Medic OS information will be updated`; DB values correct (`ARM64` / `X64`).
-- **Result:** arm64 native: `ARM64`, `27.2` OK. Rosetta: `ARM64`, `27.2` OK. x64 native (Big Sur): `ProcessorArchitecture` is **empty**, `OSVersion` `11.7` OK. Expected `X64`.
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Failed (x64 native: ProcessorArchitecture empty)
-- **Screenshots:** `screenshots\A01\` (`db_arm64.txt`, `db_rosetta.txt`, `db_x64.txt`)
-- **Notes:** x64 native record may predate the info update (the TLS/UntrustedRoot error blocked the connection earlier) or the DB platforms/`X64` value is missing. Re-check after the connection works; look for `Medic OS information will be updated` in MedicServer.log.
-
+- **Result:** arm64 native: `ARM64`, `27.2` OK. Rosetta: `ARM64`, `27.2` OK. x64 native (Big Sur): first run `ProcessorArchitecture` empty (Intel `hw.cputype` = 7 was not recognized), after the fix `X64`, `11.7` OK (`db_x64_updated.txt`).
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on arm64, Rosetta, x64 (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`)
+- **Status:** Passed (3 platforms; x64 after fix)
+- **Screenshots:** `screenshots\A01\` (`db_arm64.txt`, `db_rosetta.txt`, `db_x64.txt` = before fix, `db_x64_updated.txt` = after fix) · DICOM: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`
+- **Notes:** Fix in `MedicAdapterContainer.GetMacProcessorArchitecture`: Intel reports `hw.cputype` 7 without the 64-bit flag, and the fallback excluded Darwin 20 (Big Sur).
 ### A02 – Rosetta: x64 process on Apple Silicon reports ARM64
 - **Goal:** An x64 medic running on Apple Silicon reports the hardware architecture (`ARM64`).
 - **Steps:** Installed the x64 (x64-net6) pkg on an Apple Silicon Mac with Rosetta; added the new platforms to the DB (no migration configuration); started the medic.
 - **Expected:** Medic runs under Rosetta; DB `ProcessorArchitecture = ARM64` (hardware), not `X64`.
 - **Result:** Medic runs. DB record shows `ProcessorArchitecture: ARM64`, `OSVersion: 27.2`. 
-- **DICOM (send / receive, before → after):** Receive OK (C-ECHO, C-STORE) · C-FIND OK, 1 study listed (after enabling C Find on the auto-added `PDMDCTEST` node; before that C-FIND returned 0, see "Common checks" item 3) · Send not tested
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on Rosetta (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-rosetta.png` / `dicom-rosetta.txt`). C Find was enabled on the auto-added `PDMDCTEST` node first; before that C-FIND returned 0 (see "Common checks" item 3)
 - **Status:** Passed (info reporting); DICOM receive/query OK
-- **Screenshots:** `screenshots\A02\` (`db.txt` = DB record: `ProcessorArchitecture: ARM64`, `OSVersion: 27.2`; `Ekran görüntüsü 2026-12-30 170001.png` = medic log of the C-ECHO / C-STORE / C-FIND requests, `result_20261230_165619.txt` = `dicom_test.sh` output: PASS)
-- **Notes:** `dicom_test.sh` ran against `127.0.0.1:1024`, called AET `PD-CLOUD`, file `DicomTest/test.dcm`. The first C-FIND (15:56:20) found 0 results because C Find was not enabled on the node, the second (15:56:30) found 1 result.
+- **Screenshots:** `screenshots\A02\` (`db.txt` = DB record, `dicom-rosetta.png` / `dicom-rosetta.txt` = Medic log + `dicom_test.sh` result)
+- **Notes:** `dicom_test.sh` ran against `127.0.0.1:1024`, called AET `PD-CLOUD`, file `DicomTest/test.dcm`. First C-FIND found 0 (C Find not yet enabled on the node), the retry found 1.
 
 ### A03 – OS information refresh after restart
 - **Goal:** After an OS update or medic restart, new values replace old ones; unchanged values are not rewritten.
-- **Steps:**
-- **Expected:**
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\A03\`
-- **Notes:**
-
-## B. Automatic net upgrade (net6 → net10, same architecture)
+- **Steps:** Physical Intel Mac (11.7): medic restarted after the `GetMacProcessorArchitecture` fix; DB record read before and after.
+- **Expected:** Changed values replace old ones (`ProcessorArchitecture` empty → `X64`); unchanged values (`OSVersion 11.7`) are not rewritten.
+- **Result:** After the restart `ProcessorArchitecture` became `X64`, `OSVersion` stayed `11.7` (see A01 `db_x64.txt` → `db_x64_updated.txt`).
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on x64 (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-x64.png` / `dicom-x64.txt`)
+- **Status:** Passed (verified via the A01 physical Mac restart)
+- **Screenshots:** `screenshots\A03\` (`dicom-x64.png` / `dicom-x64.txt` = Medic log + `dicom_test.sh` result); DB evidence: `screenshots\A01\db_x64*.txt`
+- **Notes:** An OS version change after a real OS update was not tested; only the restart refresh.## B. Automatic net upgrade (net6 → net10, same architecture)
 
 ### B01 – Intel, macOS ≥ 14 (x64-net6 → x64-net10)
 - **Steps:**
@@ -329,13 +332,13 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 ## E. Settings during update / migration
 
 ### E01 – Settings change during a pending update
-- **Steps:** Version mismatch or `Status = Updating`; change a setting in the admin panel.
+- **Steps:** Version mismatch or `Status = Updating`; change a setting in the admin panel (arm64 native, Rosetta and x64 physical Medic).
 - **Expected:** Log `UpdateSettings is not forwarded because medic update is pending`.
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\E01\`
-- **Notes:**
+- **Result:** Passed on all 3 machines (per tester). DB records after the change: arm64 native `Medic-arm64-native` (Status 1), Rosetta `Medic-rosetta` (Status 2), x64 physical `x64-fiziksel` (Status 2); all `Version 2.0.1`, correct `ProcessorArchitecture` / `OSVersion`.
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on arm64, Rosetta, x64 (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`)
+- **Status:** Passed
+- **Screenshots:** `screenshots\E01\` (`arm64.txt`, `rosetta.txt`, `x64.txt` = Medic DB records) · DICOM: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`
+- **Notes:** The files are DB records only; the server log line `UpdateSettings is not forwarded...` is not attached.
 
 ### E02 – Settings change during a pending platform migration
 - **Steps:** Medic is in the list (migration possible, not yet executed); change a setting.
@@ -356,13 +359,13 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Notes:**
 
 ### E04 – Settings change when nothing is pending
-- **Steps:**
+- **Steps:** Rosetta medic, no update pending; changed a setting (Description) in the admin panel.
 - **Expected:** Forwarded immediately, as before.
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\E04\`
-- **Notes:**
+- **Result:** Description changed from `Medic-rosetta` (E01 record) to `Medic-rosetta-test` in the DB; other fields unchanged (`Version 2.0.1`, `ARM64`, `27.2`, same `PlatformUuid`). No "not forwarded" deferral was observed by the tester.
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on Rosetta (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-rosetta.png` / `dicom-rosetta.txt`)
+- **Status:** Passed (DB change confirmed; forwarding to the medic not verified from a log)
+- **Screenshots:** `screenshots\E04\` (`rosetta.txt` = DB record after the change) · DICOM: `dicom-rosetta.png` / `dicom-rosetta.txt`
+- **Notes:** To fully confirm forwarding, check the medic/server log for the settings update arriving at the medic (and the absence of `UpdateSettings is not forwarded`).
 
 ## F. Failure / configuration cases
 
@@ -491,13 +494,13 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 - **Notes:**
 
 ### G10 – New installation
-- **Steps:** Fresh install from the x64 and arm64 installers, on macOS < 14 and ≥ 14.
+- **Steps:** Fresh install from the x64 and arm64 installers on three Macs: arm64 native (27.2), arm64 running the x64 pkg via Rosetta (27.2), physical Intel (11.7).
 - **Expected:** Registers on the matching net6 platform; upgrades to net10 when eligible.
-- **Result:**
-- **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
-- **Screenshots:** `screenshots\G10\`
-- **Notes:**
+- **Result:** arm64 native → `nltest_osx-arm64-net6`. Rosetta (x64 pkg) → `nltest_osx-x64-net6`. Intel 11.7 → `nltest_osx-x64-net6` (stays net6, correct: macOS < 14). All `Version 2.0.1`, correct `ProcessorArchitecture` / `OSVersion`.
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive OK on arm64, Rosetta, x64 (`dicom_test.sh`: C-ECHO, C-STORE, C-FIND PASS; Medic log + result: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`)
+- **Status:** Passed (registration on the matching platform); net10 upgrade not observed
+- **Screenshots:** `screenshots\G10\` (`arm64.txt`, `rosetta.txt`, `x64.txt` = DB records) · DICOM: `dicom-arm64.png` / `dicom-arm64.txt`, `dicom-rosetta.png` / `dicom-rosetta.txt`, `dicom-x64.png` / `dicom-x64.txt`
+- **Notes:** arm64 native (27.2, eligible) and Rosetta (27.2) are still on net6 in these records, so the "upgrades to net10 when eligible" part is not shown here; covered by B01/B02. Rosetta and the Intel Mac share the same `PlatformUuid`, which is expected since both use the x64-net6 platform.
 
 ### G11 – No way back
 - **Expected:** net10 medic is never moved back to net6 / x64 automatically.
@@ -509,16 +512,16 @@ Status line format: `DICOM: Send OK / Receive OK` · `Fail (reason)` · `Not tes
 
 ### G12 – Non-macOS medics unaffected
 - **Check:** Windows and Ubuntu medics keep their platform and updates.
-- **Result:**
+- **Result:** No effect observed on Windows / Ubuntu medics during the test period (per tester): platform and updates unchanged.
 - **DICOM (send / receive, before → after):** Not tested
-- **Status:** Not run
+- **Status:** Passed
 - **Screenshots:** `screenshots\G12\`
-- **Notes:**
+- **Notes:** Based on tester observation; no screenshots attached.
 
 ### G13 – Pre-change medic (old build, no OS info)
 - **Expected:** Behaviour unchanged; no move until it reports OS info.
 - **Result:**
-- **DICOM (send / receive, before → after):** Not tested
+- **DICOM (send / receive, before → after):** Send OK (study arrived on the tester's server, per tester) · Receive not tested
 - **Status:** Not run
 - **Screenshots:** `screenshots\G13\`
 - **Notes:**

@@ -1,0 +1,13 @@
+"Description" : "Medic-rosetta-test",
+	"Status" : 2,
+	"OtherInformation" : {
+		"IpAddress" : "178.251.45.64",
+		"OperatingSystem" : "nltest_osx-x64-net6(Edited Live)",
+		"Version" : "2.0.1",
+		"LocalIpAddressList" : [ "192.168.64.2" ],
+		"HardwareId" : "",
+		"PlatformUuid" : BinData(3,"Z9L4NW+4UEu/9ApAbdJJLg=="),
+		"AllIpAddressList" : [ "Date: 12/30/2026 13:14:17, IpAddress: 192.168.64.2" ],
+		"ProcessorArchitecture" : "ARM64",
+		"OSVersion" : "27.2"
+	},

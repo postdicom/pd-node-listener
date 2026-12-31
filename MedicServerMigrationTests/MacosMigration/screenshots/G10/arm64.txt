@@ -1,0 +1,13 @@
+"Description" : "Medic-arm64-native",
+	"Status" : 1,
+	"OtherInformation" : {
+		"IpAddress" : "178.251.45.64",
+		"OperatingSystem" : "nltest_osx-arm64-net6",
+		"Version" : "2.0.1",
+		"LocalIpAddressList" : [ "192.168.64.2" ],
+		"HardwareId" : "",
+		"PlatformUuid" : BinData(3,"rMyYHEVDE0yYo8myojksVQ=="),
+		"AllIpAddressList" : [ "Date: 12/30/2026 11:32:46, IpAddress: 192.168.64.2" ],
+		"ProcessorArchitecture" : "ARM64",
+		"OSVersion" : "27.2"
+	},

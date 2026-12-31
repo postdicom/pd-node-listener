@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="490" height="28" viewBox="0 0 490 28" font-family="Arial,Helvetica,sans-serif" font-size="14">
+  <rect width="490" height="28" rx="4" fill="#e6e6e6"/>
+  <clipPath id="c"><rect width="490" height="28" rx="4"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect x="0" y="0" width="70" height="28" fill="#4caf50"/>
+    <text x="35" y="19" fill="#fff" text-anchor="middle">7</text>
+    <text x="280" y="19" fill="#666" text-anchor="middle">42</text>
+  </g>
+</svg>
